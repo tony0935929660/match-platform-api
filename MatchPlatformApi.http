@@ -1,0 +1,6 @@
+@MatchPlatformApi_HostAddress = http://localhost:5115
+
+GET {{MatchPlatformApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
