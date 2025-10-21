@@ -9,10 +9,8 @@ using MatchPlatformApi.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
 builder.Services.AddControllers();
 
-// Add Swagger/OpenAPI
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
@@ -20,15 +18,13 @@ builder.Services.AddSwaggerGen(c =>
     {
         Title = "Match Platform API",
         Version = "v1",
-        Description = "配對平台的API文檔",
+        Description = "媒合平台的API文檔",
         Contact = new OpenApiContact
         {
             Name = "Match Platform Team",
-            // Email = "support@matchplatform.com"
         }
     });
 
-    // 配置JWT認證
     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Description = "JWT Authorization header using the Bearer scheme. \r\n\r\n " +
@@ -58,7 +54,6 @@ builder.Services.AddSwaggerGen(c =>
         }
     });
 
-    // 包含XML註解（如果有的話）
     var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
     var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
     if (File.Exists(xmlPath))
@@ -67,19 +62,16 @@ builder.Services.AddSwaggerGen(c =>
     }
 });
 
-// Add Entity Framework
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// Add HttpClient for LINE API
 builder.Services.AddHttpClient<ILineService, LineService>();
 
-// Add custom services
 builder.Services.AddScoped<IJwtService, JwtService>();
 builder.Services.AddScoped<ILineService, LineService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IMatchService, MatchService>();
 
-// Add JWT Authentication
 var jwtSettings = builder.Configuration.GetSection("JwtSettings");
 var secretKey = jwtSettings["SecretKey"] ?? throw new InvalidOperationException("JWT SecretKey is not configured");
 
@@ -101,7 +93,6 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 builder.Services.AddAuthorization();
 
-// Add CORS
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAll", policy =>
@@ -114,20 +105,17 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI(c =>
     {
         c.SwaggerEndpoint("/swagger/v1/swagger.json", "Match Platform API v1");
-        c.RoutePrefix = "swagger"; // 設置Swagger UI的路由前綴
         c.DocumentTitle = "Match Platform API Documentation";
     });
 }
 else
 {
-    // 生產環境也可以啟用Swagger（可選）
     app.UseSwagger();
     app.UseSwaggerUI(c =>
     {

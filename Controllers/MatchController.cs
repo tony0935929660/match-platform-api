@@ -1,0 +1,230 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using MatchPlatformApi.DTOs;
+using MatchPlatformApi.Services;
+using MatchPlatformApi.Enums;
+
+namespace MatchPlatformApi.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+[Produces("application/json")]
+public class MatchController : ControllerBase
+{
+    private readonly IMatchService _matchService;
+    private readonly ILogger<MatchController> _logger;
+
+    public MatchController(IMatchService matchService, ILogger<MatchController> logger)
+    {
+        _matchService = matchService;
+        _logger = logger;
+    }
+
+    [HttpPost]
+    [Authorize]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> CreateMatch([FromBody] CreateMatchRequest request)
+    {
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(new { message = "Invalid request data", errors = ModelState });
+        }
+
+        if (request.DateTime <= DateTime.UtcNow)
+        {
+            return BadRequest(new { message = "Match date/time must be in the future" });
+        }
+
+        try
+        {
+            var userIdClaim = User.FindFirst("sub")?.Value;
+            if (!int.TryParse(userIdClaim, out var userId))
+            {
+                return Unauthorized(new { message = "Invalid token" });
+            }
+
+            var result = await _matchService.CreateMatchAsync(request, userId);
+            
+            if (result == null)
+            {
+                return StatusCode(500, new { message = "Failed to create match" });
+            }
+
+            return Ok(new
+            {
+                success = true,
+                message = "Match created successfully",
+                data = result
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error creating match");
+            return StatusCode(500, new { message = "Internal server error occurred while creating match" });
+        }
+    }
+
+    [HttpGet("{id}")]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetMatch(int id)
+    {
+        try
+        {
+            var result = await _matchService.GetMatchByIdAsync(id);
+            
+            if (result == null)
+            {
+                return NotFound(new { message = "Match not found" });
+            }
+
+            return Ok(new
+            {
+                success = true,
+                data = result
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error getting match: {MatchId}", id);
+            return StatusCode(500, new { message = "Internal server error" });
+        }
+    }
+
+    [HttpGet]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetMatches(
+        [FromQuery] Area? area = null,
+        [FromQuery] DateTime? date = null,
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 10)
+    {
+        pageSize = Math.Min(pageSize, 50);
+        pageNumber = Math.Max(pageNumber, 1);
+
+        try
+        {
+            var result = await _matchService.GetMatchesAsync(area, date, pageNumber, pageSize);
+
+            return Ok(new
+            {
+                success = true,
+                data = result,
+                pagination = new
+                {
+                    pageNumber,
+                    pageSize,
+                    filters = new
+                    {
+                        area,
+                        date = date?.ToString("yyyy-MM-dd")
+                    }
+                }
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error getting matches list");
+            return StatusCode(500, new { message = "Internal server error" });
+        }
+    }
+
+    [HttpPut("{id}")]
+    [Authorize]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateMatch(int id, [FromBody] UpdateMatchRequest request)
+    {
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(new { message = "Invalid request data", errors = ModelState });
+        }
+
+        if (request.DateTime.HasValue && request.DateTime.Value <= DateTime.UtcNow)
+        {
+            return BadRequest(new { message = "Match date/time must be in the future" });
+        }
+
+        try
+        {
+            var userIdClaim = User.FindFirst("sub")?.Value;
+            if (!int.TryParse(userIdClaim, out var userId))
+            {
+                return Unauthorized(new { message = "Invalid token" });
+            }
+
+            var result = await _matchService.UpdateMatchAsync(id, request, userId);
+            
+            if (result == null)
+            {
+                var existingMatch = await _matchService.GetMatchByIdAsync(id);
+                if (existingMatch == null)
+                {
+                    return NotFound(new { message = "Match not found" });
+                }
+                
+                return Forbid("Only the match host can update this match");
+            }
+
+            return Ok(new
+            {
+                success = true,
+                message = "Match updated successfully",
+                data = result
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error updating match: {MatchId}", id);
+            return StatusCode(500, new { message = "Internal server error occurred while updating match" });
+        }
+    }
+
+    [HttpDelete("{id}")]
+    [Authorize]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeleteMatch(int id)
+    {
+        try
+        {
+            var userIdClaim = User.FindFirst("sub")?.Value;
+            if (!int.TryParse(userIdClaim, out var userId))
+            {
+                return Unauthorized(new { message = "Invalid token" });
+            }
+
+            var result = await _matchService.DeleteMatchAsync(id, userId);
+            
+            if (!result)
+            {
+                var existingMatch = await _matchService.GetMatchByIdAsync(id);
+                if (existingMatch == null)
+                {
+                    return NotFound(new { message = "Match not found" });
+                }
+                
+                return Forbid("Only the match host can delete this match");
+            }
+
+            return Ok(new
+            {
+                success = true,
+                message = "Match deleted successfully"
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error deleting match: {MatchId}", id);
+            return StatusCode(500, new { message = "Internal server error occurred while deleting match" });
+        }
+    }
+}

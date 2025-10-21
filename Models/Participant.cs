@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
-using MatchPlatformApi.Emums;
+using MatchPlatformApi.Enums;
 
 namespace MatchPlatformApi.Models;
 
@@ -18,7 +18,6 @@ public class Participant
     [Required]
     public Role Role { get; set; }
 
-    // Navigation properties
     [ForeignKey("MatchId")]
     public virtual Match Match { get; set; } = null!;
 

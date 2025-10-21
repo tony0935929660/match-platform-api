@@ -1,6 +1,6 @@
 # Match Platform API
 
-比賽平台的後端API，提供LINE第三方登入功能。
+媒合平台的後端API，提供LINE第三方登入功能。
 
 ## 功能特色
 
@@ -103,7 +103,7 @@ public class User
 }
 ```
 
-### Match (比賽)
+### Match (媒合活動)
 ```csharp
 public class Match
 {
@@ -111,7 +111,7 @@ public class Match
     public string Court { get; set; }           // 場地
     public Area Area { get; set; }              // 區域(枚舉)
     public string Address { get; set; }         // 地址
-    public DateTime DateTime { get; set; }      // 比賽時間
+    public DateTime DateTime { get; set; }      // 媒合活動時間
     public decimal Price { get; set; }          // 總價格
     public decimal PricePerPeople { get; set; } // 每人價格
     public string? Remark { get; set; }         // 備註
@@ -123,7 +123,7 @@ public class Match
 public class Participant
 {
     public int Id { get; set; }
-    public int MatchId { get; set; }    // 比賽ID
+    public int MatchId { get; set; }    // 媒合活動ID
     public int UserId { get; set; }     // 用戶ID
     public Role Role { get; set; }      // 角色(枚舉)
 }

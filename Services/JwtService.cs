@@ -44,7 +44,6 @@ public class JwtService : IJwtService
             issuer: issuer,
             audience: audience,
             claims: claims,
-            expires: DateTime.UtcNow.AddDays(7), // Token有效期7天
             signingCredentials: credentials
         );
 

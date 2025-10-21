@@ -17,7 +17,6 @@ public class AppDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
-        // Configure User entity
         modelBuilder.Entity<User>(entity =>
         {
             entity.HasKey(e => e.Id);
@@ -29,7 +28,6 @@ public class AppDbContext : DbContext
             entity.HasIndex(e => e.LineId).IsUnique();
         });
 
-        // Configure Match entity
         modelBuilder.Entity<Match>(entity =>
         {
             entity.HasKey(e => e.Id);
@@ -42,7 +40,6 @@ public class AppDbContext : DbContext
             entity.Property(e => e.Remark).HasMaxLength(500);
         });
 
-        // Configure Participant entity
         modelBuilder.Entity<Participant>(entity =>
         {
             entity.HasKey(e => e.Id);
@@ -50,7 +47,6 @@ public class AppDbContext : DbContext
             entity.Property(e => e.UserId).IsRequired();
             entity.Property(e => e.Role).IsRequired().HasConversion<int>();
 
-            // Configure relationships
             entity.HasOne(e => e.Match)
                 .WithMany()
                 .HasForeignKey(e => e.MatchId)
@@ -61,11 +57,9 @@ public class AppDbContext : DbContext
                 .HasForeignKey(e => e.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // Ensure unique combination of MatchId, UserId
             entity.HasIndex(e => new { e.MatchId, e.UserId }).IsUnique();
         });
 
-        // Configure DateTime properties to use UTC
         var dateTimeProperties = modelBuilder.Model.GetEntityTypes()
             .SelectMany(t => t.GetProperties())
             .Where(p => p.ClrType == typeof(DateTime) || p.ClrType == typeof(DateTime?));

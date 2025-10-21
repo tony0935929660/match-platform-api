@@ -20,27 +20,6 @@ public class AuthController : ControllerBase
         _logger = logger;
     }
 
-    /// <summary>
-    /// LINE第三方登入
-    /// </summary>
-    /// <remarks>
-    /// 使用LINE的Access Token進行第三方登入。
-    /// 如果用戶不存在，系統會自動註冊新用戶。
-    /// 
-    /// 請求範例:
-    /// 
-    ///     POST /api/auth/line-login
-    ///     {
-    ///         "accessToken": "your_line_access_token_here"
-    ///     }
-    /// 
-    /// </remarks>
-    /// <param name="request">包含LINE Access Token的請求物件</param>
-    /// <returns>包含JWT Token和用戶資料的響應</returns>
-    /// <response code="200">登入成功，返回JWT Token和用戶資料</response>
-    /// <response code="400">請求參數錯誤</response>
-    /// <response code="401">LINE Access Token無效</response>
-    /// <response code="500">伺服器內部錯誤</response>
     [HttpPost("line-login")]
     [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(object), StatusCodes.Status400BadRequest)]
@@ -76,18 +55,6 @@ public class AuthController : ControllerBase
         }
     }
 
-    /// <summary>
-    /// 獲取當前登入用戶資料
-    /// </summary>
-    /// <remarks>
-    /// 需要在Header中提供有效的JWT Token。
-    /// 
-    /// Authorization: Bearer {your_jwt_token}
-    /// </remarks>
-    /// <returns>當前登入用戶的基本資料</returns>
-    /// <response code="200">成功獲取用戶資料</response>
-    /// <response code="401">未授權或Token無效</response>
-    /// <response code="500">伺服器內部錯誤</response>
     [HttpGet("me")]
     [Authorize]
     [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
@@ -103,7 +70,6 @@ public class AuthController : ControllerBase
                 return Unauthorized(new { message = "Invalid token" });
             }
 
-            // 這裡可以從資料庫重新查詢最新的用戶資料
             return Ok(new
             {
                 success = true,
@@ -122,17 +88,6 @@ public class AuthController : ControllerBase
         }
     }
 
-    /// <summary>
-    /// 驗證JWT Token是否有效
-    /// </summary>
-    /// <remarks>
-    /// 檢查提供的JWT Token是否有效且未過期。
-    /// 
-    /// Authorization: Bearer {your_jwt_token}
-    /// </remarks>
-    /// <returns>Token驗證結果和用戶ID</returns>
-    /// <response code="200">Token有效</response>
-    /// <response code="401">Token無效或已過期</response>
     [HttpGet("validate")]
     [Authorize]
     [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]

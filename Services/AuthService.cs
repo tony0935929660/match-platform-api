@@ -33,7 +33,6 @@ public class AuthService : IAuthService
     {
         try
         {
-            // 驗證LINE Access Token並獲取用戶資料
             var lineProfile = await _lineService.GetUserProfileAsync(accessToken);
             if (lineProfile == null)
             {
@@ -41,7 +40,6 @@ public class AuthService : IAuthService
                 return null;
             }
 
-            // 查找現有用戶
             var existingUser = await _context.Users
                 .FirstOrDefaultAsync(u => u.LineId == lineProfile.UserId);
 
@@ -49,12 +47,10 @@ public class AuthService : IAuthService
 
             if (existingUser == null)
             {
-                // 自動註冊新用戶
                 user = new User
                 {
                     LineId = lineProfile.UserId,
                     Nickname = lineProfile.DisplayName,
-                    Name = lineProfile.DisplayName, // 可以後續讓用戶修改
                     CreatedAt = DateTime.UtcNow,
                     UpdatedAt = DateTime.UtcNow
                 };
@@ -66,7 +62,6 @@ public class AuthService : IAuthService
             }
             else
             {
-                // 更新現有用戶的資料
                 existingUser.Nickname = lineProfile.DisplayName;
                 existingUser.UpdatedAt = DateTime.UtcNow;
                 
@@ -76,7 +71,6 @@ public class AuthService : IAuthService
                 _logger.LogInformation("User logged in with LINE ID: {LineId}", lineProfile.UserId);
             }
 
-            // 生成JWT Token
             var token = _jwtService.GenerateToken(user);
 
             return new AuthResponse(token, user);

@@ -1,6 +1,6 @@
 using System.ComponentModel;
 
-namespace MatchPlatformApi.Emums;
+namespace MatchPlatformApi.Enums;
 
 public enum Role
 {
