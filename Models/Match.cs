@@ -24,12 +24,17 @@ public class Match
     public DateTime DateTime { get; set; }
 
     [Required]
-    [Column(TypeName = "decimal(10,2)")]
-    public decimal Price { get; set; }
+    public int Price { get; set; }
 
     [Required]
-    [Column(TypeName = "decimal(10,2)")]
-    public decimal PricePerPeople { get; set; }
+    [Range(1, 100)]
+    public int RequiredPeople { get; set; }
+
+    [Range(1.0, float.MaxValue)]
+    public float? MaxGrade { get; set; }
+
+    [Range(1.0, float.MaxValue)]
+    public float? MinGrade { get; set; }
 
     [StringLength(500)]
     public string? Remark { get; set; }

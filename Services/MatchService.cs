@@ -38,7 +38,9 @@ public class MatchService : IMatchService
                 Address = request.Address,
                 DateTime = request.DateTime,
                 Price = request.Price,
-                PricePerPeople = request.PricePerPeople,
+                RequiredPeople = request.RequiredPeople,
+                MaxGrade = request.MaxGrade,
+                MinGrade = request.MinGrade,
                 Remark = request.Remark,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
@@ -68,7 +70,9 @@ public class MatchService : IMatchService
                 match.Address,
                 match.DateTime,
                 match.Price,
-                match.PricePerPeople,
+                match.RequiredPeople,
+                match.MaxGrade,
+                match.MinGrade,
                 match.Remark,
                 match.CreatedAt,
                 match.UpdatedAt
@@ -97,7 +101,9 @@ public class MatchService : IMatchService
                 match.Address,
                 match.DateTime,
                 match.Price,
-                match.PricePerPeople,
+                match.RequiredPeople,
+                match.MaxGrade,
+                match.MinGrade,
                 match.Remark,
                 match.CreatedAt,
                 match.UpdatedAt
@@ -142,7 +148,9 @@ public class MatchService : IMatchService
                 m.Address,
                 m.DateTime,
                 m.Price,
-                m.PricePerPeople,
+                m.RequiredPeople,
+                m.MaxGrade,
+                m.MinGrade,
                 m.CreatedAt
             ));
         }
@@ -180,8 +188,14 @@ public class MatchService : IMatchService
             if (request.Price.HasValue)
                 match.Price = request.Price.Value;
             
-            if (request.PricePerPeople.HasValue)
-                match.PricePerPeople = request.PricePerPeople.Value;
+            if (request.RequiredPeople.HasValue)
+                match.RequiredPeople = request.RequiredPeople.Value;
+            
+            if (request.MaxGrade.HasValue)
+                match.MaxGrade = request.MaxGrade.Value;
+            
+            if (request.MinGrade.HasValue)
+                match.MinGrade = request.MinGrade.Value;
             
             if (request.Remark != null)
                 match.Remark = request.Remark;
@@ -199,7 +213,9 @@ public class MatchService : IMatchService
                 match.Address,
                 match.DateTime,
                 match.Price,
-                match.PricePerPeople,
+                match.RequiredPeople,
+                match.MaxGrade,
+                match.MinGrade,
                 match.Remark,
                 match.CreatedAt,
                 match.UpdatedAt

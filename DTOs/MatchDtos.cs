@@ -9,8 +9,10 @@ public record CreateMatchRequest(
     [Required] Area Area,
     [Required][StringLength(255)] string Address,
     [Required] DateTime DateTime,
-    [Required][Range(0, double.MaxValue)] decimal Price,
-    [Required][Range(0, double.MaxValue)] decimal PricePerPeople,
+    [Required][Range(0, int.MaxValue)] int Price,
+    [Required][Range(1, 100)] int RequiredPeople,
+    [Range(1.0, float.MaxValue)] float? MaxGrade = null,
+    [Range(1.0, float.MaxValue)] float? MinGrade = null,
     [StringLength(500)] string? Remark = null
 );
 
@@ -19,8 +21,10 @@ public record UpdateMatchRequest(
     Area? Area,
     [StringLength(255)] string? Address,
     DateTime? DateTime,
-    [Range(0, double.MaxValue)] decimal? Price,
-    [Range(0, double.MaxValue)] decimal? PricePerPeople,
+    [Range(0, int.MaxValue)] int? Price,
+    [Range(1, 100)] int? RequiredPeople,
+    [Range(1.0, float.MaxValue)] float? MaxGrade,
+    [Range(1.0, float.MaxValue)] float? MinGrade,
     [StringLength(500)] string? Remark
 );
 
@@ -30,8 +34,10 @@ public record MatchResponse(
     Area Area,
     string Address,
     DateTime DateTime,
-    decimal Price,
-    decimal PricePerPeople,
+    int Price,
+    int RequiredPeople,
+    float? MaxGrade,
+    float? MinGrade,
     string? Remark,
     DateTime CreatedAt,
     DateTime UpdatedAt
@@ -43,7 +49,9 @@ public record MatchListResponse(
     Area Area,
     string Address,
     DateTime DateTime,
-    decimal Price,
-    decimal PricePerPeople,
+    int Price,
+    int RequiredPeople,
+    float? MaxGrade,
+    float? MinGrade,
     DateTime CreatedAt
 );

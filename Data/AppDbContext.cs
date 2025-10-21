@@ -35,8 +35,10 @@ public class AppDbContext : DbContext
             entity.Property(e => e.Area).IsRequired().HasConversion<int>();
             entity.Property(e => e.Address).IsRequired().HasMaxLength(255);
             entity.Property(e => e.DateTime).IsRequired();
-            entity.Property(e => e.Price).IsRequired().HasColumnType("decimal(10,2)");
-            entity.Property(e => e.PricePerPeople).IsRequired().HasColumnType("decimal(10,2)");
+            entity.Property(e => e.Price).IsRequired();
+            entity.Property(e => e.RequiredPeople).IsRequired();
+            entity.Property(e => e.MaxGrade);
+            entity.Property(e => e.MinGrade);
             entity.Property(e => e.Remark).HasMaxLength(500);
         });
 
