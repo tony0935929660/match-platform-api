@@ -14,6 +14,9 @@ public interface IMatchService
     Task<MatchResponse?> UpdateMatchAsync(int id, UpdateMatchRequest request, int userId);
     Task<bool> DeleteMatchAsync(int id, int userId);
     Task<bool> IsMatchOwnerAsync(int matchId, int userId);
+    Task<JoinMatchResponse> JoinMatchAsync(int matchId, int userId);
+    Task<bool> LeaveMatchAsync(int matchId, int userId);
+    Task<IEnumerable<ParticipantResponse>> GetMatchParticipantsAsync(int matchId);
 }
 
 public class MatchService : IMatchService
@@ -264,5 +267,151 @@ public class MatchService : IMatchService
     {
         return await _context.Participants
             .AnyAsync(p => p.MatchId == matchId && p.UserId == userId && p.Role == Role.Host);
+    }
+
+    public async Task<JoinMatchResponse> JoinMatchAsync(int matchId, int userId)
+    {
+        try
+        {
+            var match = await _context.Matches.FindAsync(matchId);
+            if (match == null)
+            {
+                return new JoinMatchResponse(false, "媒合活動不存在", Role.Participant, 0, 0);
+            }
+
+            if (match.DateTime <= DateTime.UtcNow)
+            {
+                return new JoinMatchResponse(false, "媒合活動已過期，無法加入", Role.Participant, 0, match.RequiredPeople);
+            }
+
+            var existingParticipant = await _context.Participants
+                .FirstOrDefaultAsync(p => p.MatchId == matchId && p.UserId == userId);
+
+            if (existingParticipant != null)
+            {
+                return new JoinMatchResponse(false, "您已經加入此媒合活動", existingParticipant.Role, 0, match.RequiredPeople);
+            }
+
+            var currentParticipants = await _context.Participants
+                .Where(p => p.MatchId == matchId && p.Role == Role.Participant)
+                .CountAsync();
+
+            var totalParticipants = await _context.Participants
+                .Where(p => p.MatchId == matchId)
+                .CountAsync();
+
+            Role assignedRole = Role.Participant;
+            string message = "成功加入媒合活動";
+
+            if (currentParticipants >= match.RequiredPeople)
+            {
+                assignedRole = Role.Alternative;
+                message = "活動已滿額，您已加入候補名單";
+            }
+
+            var participant = new Participant
+            {
+                MatchId = matchId,
+                UserId = userId,
+                Role = assignedRole,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+
+            _context.Participants.Add(participant);
+            await _context.SaveChangesAsync();
+
+            var finalParticipantCount = assignedRole == Role.Participant ? currentParticipants + 1 : currentParticipants;
+
+            _logger.LogInformation("User {UserId} joined match {MatchId} as {Role}", userId, matchId, assignedRole);
+
+            return new JoinMatchResponse(true, message, assignedRole, finalParticipantCount, match.RequiredPeople);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error joining match: {MatchId} for user: {UserId}", matchId, userId);
+            return new JoinMatchResponse(false, "加入媒合活動時發生錯誤", Role.Participant, 0, 0);
+        }
+    }
+
+    public async Task<bool> LeaveMatchAsync(int matchId, int userId)
+    {
+        try
+        {
+            var participant = await _context.Participants
+                .FirstOrDefaultAsync(p => p.MatchId == matchId && p.UserId == userId);
+
+            if (participant == null)
+            {
+                return false;
+            }
+
+            if (participant.Role == Role.Host)
+            {
+                return false;
+            }
+            
+
+            var match = await _context.Matches.FindAsync(matchId);
+            if (match != null && match.DateTime <= DateTime.UtcNow)
+            {
+                return false;
+            }
+
+            _context.Participants.Remove(participant);
+
+            if (participant.Role == Role.Participant)
+            {
+                var nextAlternative = await _context.Participants
+                    .Where(p => p.MatchId == matchId && p.Role == Role.Alternative)
+                    .OrderBy(p => p.CreatedAt)
+                    .FirstOrDefaultAsync();
+
+                if (nextAlternative != null)
+                {
+                    nextAlternative.Role = Role.Participant;
+                    nextAlternative.UpdatedAt = DateTime.UtcNow;
+                    _logger.LogInformation("User {UserId} promoted from Alternative to Participant in match {MatchId}", 
+                        nextAlternative.UserId, matchId);
+                }
+            }
+
+            await _context.SaveChangesAsync();
+
+            _logger.LogInformation("User {UserId} left match {MatchId}", userId, matchId);
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error leaving match: {MatchId} for user: {UserId}", matchId, userId);
+            return false;
+        }
+    }
+
+    public async Task<IEnumerable<ParticipantResponse>> GetMatchParticipantsAsync(int matchId)
+    {
+        try
+        {
+            var participants = await _context.Participants
+                .Include(p => p.User)
+                .Where(p => p.MatchId == matchId)
+                .OrderBy(p => p.Role)
+                .ThenBy(p => p.CreatedAt)
+                .ToListAsync();
+
+            return participants.Select(p => new ParticipantResponse(
+                p.Id,
+                p.UserId,
+                p.User.Nickname,
+                p.Role,
+                p.CreatedAt
+            ));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error getting participants for match: {MatchId}", matchId);
+            return Enumerable.Empty<ParticipantResponse>();
+        }
     }
 }

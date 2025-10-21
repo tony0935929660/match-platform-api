@@ -55,3 +55,19 @@ public record MatchListResponse(
     float? MinGrade,
     DateTime CreatedAt
 );
+
+public record ParticipantResponse(
+    int Id,
+    int UserId,
+    string UserNickname,
+    Role Role,
+    DateTime CreatedAt
+);
+
+public record JoinMatchResponse(
+    bool Success,
+    string Message,
+    Role Role,
+    int CurrentParticipants,
+    int RequiredPeople
+);

@@ -3,11 +3,12 @@ using Microsoft.AspNetCore.Authorization;
 using MatchPlatformApi.DTOs;
 using MatchPlatformApi.Services;
 using MatchPlatformApi.Enums;
+using System.Security.Claims;
 
 namespace MatchPlatformApi.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/matches")]
 [Produces("application/json")]
 public class MatchController : ControllerBase
 {
@@ -40,7 +41,7 @@ public class MatchController : ControllerBase
 
         try
         {
-            var userIdClaim = User.FindFirst("sub")?.Value;
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (!int.TryParse(userIdClaim, out var userId))
             {
                 return Unauthorized(new { message = "Invalid token" });
@@ -153,7 +154,7 @@ public class MatchController : ControllerBase
 
         try
         {
-            var userIdClaim = User.FindFirst("sub")?.Value;
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (!int.TryParse(userIdClaim, out var userId))
             {
                 return Unauthorized(new { message = "Invalid token" });
@@ -196,7 +197,7 @@ public class MatchController : ControllerBase
     {
         try
         {
-            var userIdClaim = User.FindFirst("sub")?.Value;
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (!int.TryParse(userIdClaim, out var userId))
             {
                 return Unauthorized(new { message = "Invalid token" });
@@ -225,6 +226,117 @@ public class MatchController : ControllerBase
         {
             _logger.LogError(ex, "Error deleting match: {MatchId}", id);
             return StatusCode(500, new { message = "Internal server error occurred while deleting match" });
+        }
+    }
+
+    [HttpPost("{id}/join")]
+    [Authorize]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> JoinMatch(int id)
+    {
+        try
+        {
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (!int.TryParse(userIdClaim, out var userId))
+            {
+                return Unauthorized(new { message = "Invalid token" });
+            }
+
+            var result = await _matchService.JoinMatchAsync(id, userId);
+            
+            if (!result.Success)
+            {
+                return BadRequest(new { message = result.Message });
+            }
+
+            return Ok(new
+            {
+                success = true,
+                message = result.Message,
+                data = new
+                {
+                    role = result.Role.ToString(),
+                    currentParticipants = result.CurrentParticipants,
+                    requiredPeople = result.RequiredPeople,
+                    isWaitlisted = result.Role == Role.Alternative
+                }
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error joining match: {MatchId}", id);
+            return StatusCode(500, new { message = "Internal server error occurred while joining match" });
+        }
+    }
+
+    [HttpPost("{id}/leave")]
+    [Authorize]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> LeaveMatch(int id)
+    {
+        try
+        {
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (!int.TryParse(userIdClaim, out var userId))
+            {
+                return Unauthorized(new { message = "Invalid token" });
+            }
+
+            var result = await _matchService.LeaveMatchAsync(id, userId);
+            
+            if (!result)
+            {
+                return BadRequest(new { message = "Unable to leave match. You may not be a participant, the match may have expired, or you may be the host." });
+            }
+
+            return Ok(new
+            {
+                success = true,
+                message = "Successfully left the match"
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error leaving match: {MatchId}", id);
+            return StatusCode(500, new { message = "Internal server error occurred while leaving match" });
+        }
+    }
+
+    [HttpGet("{id}/participants")]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetMatchParticipants(int id)
+    {
+        try
+        {
+            var participants = await _matchService.GetMatchParticipantsAsync(id);
+            
+            return Ok(new
+            {
+                success = true,
+                data = participants.Select(p => new
+                {
+                    id = p.Id,
+                    userId = p.UserId,
+                    userNickname = p.UserNickname,
+                    role = p.Role.ToString(),
+                    createdAt = p.CreatedAt
+                })
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error getting participants for match: {MatchId}", id);
+            return StatusCode(500, new { message = "Internal server error occurred while getting participants" });
         }
     }
 }
