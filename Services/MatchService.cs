@@ -10,7 +10,7 @@ public interface IMatchService
 {
     Task<MatchResponse?> CreateMatchAsync(CreateMatchRequest request, int userId);
     Task<MatchResponse?> GetMatchByIdAsync(int id);
-    Task<IEnumerable<MatchListResponse>> GetMatchesAsync(Area? area = null, DateTime? date = null, int pageNumber = 1, int pageSize = 10);
+    Task<IEnumerable<MatchListResponse>> GetMatchesAsync(Area? area = null, DateTime? date = null, string? participationStatus = null, int? currentUserId = null, int pageNumber = 1, int pageSize = 10);
     Task<MatchResponse?> UpdateMatchAsync(int id, UpdateMatchRequest request, int userId);
     Task<bool> DeleteMatchAsync(int id, int userId);
     Task<bool> IsMatchOwnerAsync(int matchId, int userId);
@@ -119,7 +119,7 @@ public class MatchService : IMatchService
         }
     }
 
-    public async Task<IEnumerable<MatchListResponse>> GetMatchesAsync(Area? area = null, DateTime? date = null, int pageNumber = 1, int pageSize = 10)
+    public async Task<IEnumerable<MatchListResponse>> GetMatchesAsync(Area? area = null, DateTime? date = null, string? participationStatus = null, int? currentUserId = null, int pageNumber = 1, int pageSize = 10)
     {
         try
         {
@@ -137,6 +137,22 @@ public class MatchService : IMatchService
             {
                 var targetDate = date.Value.Date;
                 query = query.Where(m => m.DateTime.Date == targetDate);
+            }
+
+            // 參與狀態篩選
+            if (!string.IsNullOrEmpty(participationStatus) && currentUserId.HasValue)
+            {
+                if (participationStatus == "joined")
+                {
+                    // 只顯示已參與的揪團
+                    query = query.Where(m => m.Participants.Any(p => p.UserId == currentUserId.Value));
+                }
+                else if (participationStatus == "not-joined")
+                {
+                    // 只顯示未參與的揪團
+                    query = query.Where(m => !m.Participants.Any(p => p.UserId == currentUserId.Value));
+                }
+                // 如果是 null 或其他值，顯示所有揪團
             }
 
             query = query.Where(m => m.DateTime > DateTime.UtcNow);

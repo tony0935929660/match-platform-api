@@ -100,6 +100,7 @@ public class MatchController : ControllerBase
     public async Task<IActionResult> GetMatches(
         [FromQuery] Area? area = null,
         [FromQuery] DateTime? date = null,
+        [FromQuery] string? participationStatus = null, // "joined", "not-joined", null (all)
         [FromQuery] int pageNumber = 1,
         [FromQuery] int pageSize = 10)
     {
@@ -108,7 +109,18 @@ public class MatchController : ControllerBase
 
         try
         {
-            var result = await _matchService.GetMatchesAsync(area, date, pageNumber, pageSize);
+            // 獲取當前用戶ID（如果有的話）
+            int? currentUserId = null;
+            if (User.Identity?.IsAuthenticated == true)
+            {
+                var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                if (int.TryParse(userIdClaim, out var userId))
+                {
+                    currentUserId = userId;
+                }
+            }
+
+            var result = await _matchService.GetMatchesAsync(area, date, participationStatus, currentUserId, pageNumber, pageSize);
 
             return Ok(new
             {
@@ -121,7 +133,8 @@ public class MatchController : ControllerBase
                     filters = new
                     {
                         area,
-                        date = date?.ToString("yyyy-MM-dd")
+                        date = date?.ToString("yyyy-MM-dd"),
+                        participationStatus
                     }
                 }
             });
