@@ -42,4 +42,6 @@ public class Match
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+
+    public virtual ICollection<Participant> Participants { get; set; } = new List<Participant>();
 }

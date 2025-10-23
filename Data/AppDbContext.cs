@@ -49,7 +49,7 @@ public class AppDbContext : DbContext
             entity.Property(e => e.Role).IsRequired().HasConversion<int>();
 
             entity.HasOne(e => e.Match)
-                .WithMany()
+                .WithMany(m => m.Participants)
                 .HasForeignKey(e => e.MatchId)
                 .OnDelete(DeleteBehavior.Cascade);
 

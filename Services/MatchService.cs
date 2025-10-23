@@ -123,7 +123,10 @@ public class MatchService : IMatchService
     {
         try
         {
-            var query = _context.Matches.AsQueryable();
+            var query = _context.Matches
+                .Include(m => m.Participants)
+                .ThenInclude(p => p.User)
+                .AsQueryable();
 
             if (area.HasValue)
             {
@@ -144,18 +147,22 @@ public class MatchService : IMatchService
                 .Take(pageSize)
                 .ToListAsync();
 
-            return matches.Select(m => new MatchListResponse(
-                m.Id,
-                m.Court,
-                m.Area,
-                m.Address,
-                m.DateTime,
-                m.Price,
-                m.RequiredPeople,
-                m.MaxGrade,
-                m.MinGrade,
-                m.CreatedAt
-            ));
+            return matches.Select(m => 
+            {
+                var host = m.Participants.FirstOrDefault(p => p.Role == Role.Host);
+                var participants = m.Participants.Where(p => p.Role == Role.Participant).ToList();
+
+                return new MatchListResponse(
+                    m.Id,
+                    m.Court,           // 1. 場地
+                    host?.User?.Name ?? "Unknown", // 2. 揪團人名字
+                    participants.Select(p => p.User?.Name ?? "Unknown").ToList(), // 3. 參與者名字列表
+                    m.MaxGrade,       // 4. 最高等級
+                    m.MinGrade,       // 5. 最低等級
+                    m.Price,          // 6. 費用
+                    m.DateTime        // 7. 日期
+                );
+            });
         }
         catch (Exception ex)
         {

@@ -148,7 +148,7 @@ namespace MatchPlatformApi.Migrations
             modelBuilder.Entity("MatchPlatformApi.Models.Participant", b =>
                 {
                     b.HasOne("MatchPlatformApi.Models.Match", "Match")
-                        .WithMany()
+                        .WithMany("Participants")
                         .HasForeignKey("MatchId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -162,6 +162,11 @@ namespace MatchPlatformApi.Migrations
                     b.Navigation("Match");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("MatchPlatformApi.Models.Match", b =>
+                {
+                    b.Navigation("Participants");
                 });
 #pragma warning restore 612, 618
         }
