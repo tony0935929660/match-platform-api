@@ -50,7 +50,6 @@ public class AuthService : IAuthService
                 user = new User
                 {
                     LineId = lineProfile.UserId,
-                    Nickname = lineProfile.DisplayName,
                     CreatedAt = DateTime.UtcNow,
                     UpdatedAt = DateTime.UtcNow
                 };
@@ -62,7 +61,6 @@ public class AuthService : IAuthService
             }
             else
             {
-                existingUser.Nickname = lineProfile.DisplayName;
                 existingUser.UpdatedAt = DateTime.UtcNow;
                 
                 await _context.SaveChangesAsync();

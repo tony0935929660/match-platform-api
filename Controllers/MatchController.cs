@@ -327,7 +327,7 @@ public class MatchController : ControllerBase
                 {
                     id = p.Id,
                     userId = p.UserId,
-                    userNickname = p.UserNickname,
+                    userName = p.Username,
                     role = p.Role.ToString(),
                     createdAt = p.CreatedAt
                 })

@@ -11,10 +11,6 @@ public class User
     [StringLength(50)]
     public string LineId { get; set; } = string.Empty;
 
-    [Required]
-    [StringLength(100)]
-    public string Nickname { get; set; } = string.Empty;
-
     [StringLength(100)]
     public string? Name { get; set; }
 

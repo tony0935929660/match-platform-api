@@ -40,7 +40,8 @@ public class AuthController : ControllerBase
             {
                 return Unauthorized(new { message = "Invalid LINE access token" });
             }
-
+            _logger.LogInformation("User logged in successfully with LINE: {Name}", result.User.Name);
+            _logger.LogInformation("Token: {Token}", result.Token);
             return Ok(new
             {
                 success = true,

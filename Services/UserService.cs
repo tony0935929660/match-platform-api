@@ -34,7 +34,6 @@ public class UserService : IUserService
             return new UserResponse(
                 user.Id,
                 user.LineId,
-                user.Nickname,
                 user.Name,
                 user.Phone,
                 user.Email,
@@ -58,9 +57,6 @@ public class UserService : IUserService
             if (user == null)
                 return null;
 
-            if (!string.IsNullOrEmpty(request.Nickname))
-                user.Nickname = request.Nickname;
-            
             if (request.Name != null)
                 user.Name = request.Name;
             
@@ -79,7 +75,6 @@ public class UserService : IUserService
             return new UserResponse(
                 user.Id,
                 user.LineId,
-                user.Nickname,
                 user.Name,
                 user.Phone,
                 user.Email,

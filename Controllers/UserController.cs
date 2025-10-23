@@ -8,7 +8,6 @@ namespace MatchPlatformApi.Controllers;
 
 [ApiController]
 [Route("api/users")]
-[Authorize]
 [Produces("application/json")]
 public class UserController : ControllerBase
 {
@@ -22,6 +21,7 @@ public class UserController : ControllerBase
     }
 
     [HttpGet("profile")]
+    [Authorize]
     [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(object), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(object), StatusCodes.Status404NotFound)]
@@ -30,9 +30,19 @@ public class UserController : ControllerBase
     {
         try
         {
+            // 除錯日誌：檢查所有 claims
+            _logger.LogInformation("User claims count: {ClaimsCount}", User.Claims.Count());
+            foreach (var claim in User.Claims)
+            {
+                _logger.LogInformation("Claim Type: {Type}, Value: {Value}", claim.Type, claim.Value);
+            }
+
             var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            _logger.LogInformation("NameIdentifier claim value: {UserIdClaim}", userIdClaim);
+            
             if (!int.TryParse(userIdClaim, out var userId))
             {
+                _logger.LogWarning("Failed to parse userId from claim: {UserIdClaim}", userIdClaim);
                 return Unauthorized(new { message = "Invalid token" });
             }
 
@@ -57,6 +67,7 @@ public class UserController : ControllerBase
     }
 
     [HttpPut("profile")]
+    [Authorize]
     [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(object), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(object), StatusCodes.Status401Unauthorized)]

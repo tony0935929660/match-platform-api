@@ -31,19 +31,19 @@ public class JwtService : IJwtService
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey));
         var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
-        var claims = new[]
+        var claims = new List<Claim>
         {
-            new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
+            new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
             new Claim("line_id", user.LineId),
-            new Claim("nickname", user.Nickname),
-            new Claim(ClaimTypes.Name, user.Nickname)
+            new Claim(ClaimTypes.Name, user.Name ?? "")
         };
 
         var token = new JwtSecurityToken(
             issuer: issuer,
             audience: audience,
             claims: claims,
+            expires: DateTime.UtcNow.AddHours(24), // 設定 24 小時過期
             signingCredentials: credentials
         );
 

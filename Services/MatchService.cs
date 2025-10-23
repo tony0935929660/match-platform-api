@@ -403,7 +403,7 @@ public class MatchService : IMatchService
             return participants.Select(p => new ParticipantResponse(
                 p.Id,
                 p.UserId,
-                p.User.Nickname,
+                p.User.Name ?? "",
                 p.Role,
                 p.CreatedAt
             ));

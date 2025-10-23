@@ -59,7 +59,7 @@ public record MatchListResponse(
 public record ParticipantResponse(
     int Id,
     int UserId,
-    string UserNickname,
+    string Username,
     Role Role,
     DateTime CreatedAt
 );
