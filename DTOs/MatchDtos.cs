@@ -58,6 +58,7 @@ public record ParticipantResponse(
     int Id,
     int UserId,
     string Username,
+    string? Phone,
     Role Role,
     DateTime CreatedAt
 );

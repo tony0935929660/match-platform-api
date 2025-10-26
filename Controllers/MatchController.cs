@@ -31,12 +31,12 @@ public class MatchController : ControllerBase
     {
         if (!ModelState.IsValid)
         {
-            return BadRequest(new { message = "Invalid request data", errors = ModelState });
+            return BadRequest(new { message = "輸入資料不正確，請檢查必填欄位" });
         }
 
         if (request.DateTime <= DateTime.UtcNow)
         {
-            return BadRequest(new { message = "Match date/time must be in the future" });
+            return BadRequest(new { message = "揪團時間必須是未來時間" });
         }
 
         try
@@ -44,14 +44,14 @@ public class MatchController : ControllerBase
             var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (!int.TryParse(userIdClaim, out var userId))
             {
-                return Unauthorized(new { message = "Invalid token" });
+                return Unauthorized(new { message = "登入憑證無效，請重新登入" });
             }
 
             var result = await _matchService.CreateMatchAsync(request, userId);
             
             if (result == null)
             {
-                return StatusCode(500, new { message = "Failed to create match" });
+                return StatusCode(500, new { message = "建立揪團失敗，請稍後再試" });
             }
 
             return Ok(new
@@ -64,7 +64,7 @@ public class MatchController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error creating match");
-            return StatusCode(500, new { message = "Internal server error occurred while creating match" });
+            return StatusCode(500, new { message = "系統發生錯誤，建立揪團失敗" });
         }
     }
 
@@ -110,7 +110,7 @@ public class MatchController : ControllerBase
         try
         {
             // 獲取當前用戶ID（如果有的話）
-            int? currentUserId = null;
+            int currentUserId = 0;
             if (User.Identity?.IsAuthenticated == true)
             {
                 var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -341,6 +341,7 @@ public class MatchController : ControllerBase
                     id = p.Id,
                     userId = p.UserId,
                     userName = p.Username,
+                    phone = p.Phone,
                     role = p.Role.ToString(),
                     createdAt = p.CreatedAt
                 })

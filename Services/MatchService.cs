@@ -10,7 +10,7 @@ public interface IMatchService
 {
     Task<MatchResponse?> CreateMatchAsync(CreateMatchRequest request, int userId);
     Task<MatchResponse?> GetMatchByIdAsync(int id);
-    Task<IEnumerable<MatchListResponse>> GetMatchesAsync(Area? area = null, DateTime? date = null, string? participationStatus = null, int? currentUserId = null, int pageNumber = 1, int pageSize = 10);
+    Task<IEnumerable<MatchListResponse>> GetMatchesAsync(Area? area = null, DateTime? date = null, string? participationStatus = null, int currentUserId = 0, int pageNumber = 1, int pageSize = 10);
     Task<MatchResponse?> UpdateMatchAsync(int id, UpdateMatchRequest request, int userId);
     Task<bool> DeleteMatchAsync(int id, int userId);
     Task<bool> IsMatchOwnerAsync(int matchId, int userId);
@@ -119,43 +119,63 @@ public class MatchService : IMatchService
         }
     }
 
-    public async Task<IEnumerable<MatchListResponse>> GetMatchesAsync(Area? area = null, DateTime? date = null, string? participationStatus = null, int? currentUserId = null, int pageNumber = 1, int pageSize = 10)
+    public async Task<IEnumerable<MatchListResponse>> GetMatchesAsync(Area? area = null, DateTime? date = null, string? participationStatus = null, int currentUserId = 0, int pageNumber = 1, int pageSize = 10)
     {
         try
         {
+            _logger.LogInformation($"MatchService.GetMatchesAsync called with: area={area}, date={date}, participationStatus={participationStatus}, currentUserId={currentUserId}");
+
             var query = _context.Matches
                 .Include(m => m.Participants)
                 .ThenInclude(p => p.User)
                 .AsQueryable();
 
+            // 取得初始資料數量
+            var initialCount = await query.CountAsync();
+            _logger.LogInformation($"Initial match count: {initialCount}");
+
             if (area.HasValue)
             {
                 query = query.Where(m => m.Area == area.Value);
+                var areaCount = await query.CountAsync();
+                _logger.LogInformation($"After area filter ({area}): {areaCount}");
             }
 
             if (date.HasValue)
             {
                 var targetDate = date.Value.Date;
                 query = query.Where(m => m.DateTime.Date == targetDate);
+                var dateCount = await query.CountAsync();
+                _logger.LogInformation($"After date filter ({targetDate}): {dateCount}");
             }
 
-            // 參與狀態篩選
-            if (!string.IsNullOrEmpty(participationStatus) && currentUserId.HasValue)
+            // 參與狀態篩選（現在 currentUserId 一定有值）
+            if (!string.IsNullOrEmpty(participationStatus))
             {
+                _logger.LogInformation($"Applying participation filter: {participationStatus} for user {currentUserId}");
+                
                 if (participationStatus == "joined")
                 {
                     // 只顯示已參與的揪團
-                    query = query.Where(m => m.Participants.Any(p => p.UserId == currentUserId.Value));
+                    query = query.Where(m => m.Participants.Any(p => p.UserId == currentUserId));
                 }
                 else if (participationStatus == "not-joined")
                 {
                     // 只顯示未參與的揪團
-                    query = query.Where(m => !m.Participants.Any(p => p.UserId == currentUserId.Value));
+                    query = query.Where(m => !m.Participants.Any(p => p.UserId == currentUserId));
                 }
-                // 如果是 null 或其他值，顯示所有揪團
+                
+                var participationCount = await query.CountAsync();
+                _logger.LogInformation($"After participation filter ({participationStatus}): {participationCount}");
+            }
+            else
+            {
+                _logger.LogInformation($"No participation filter applied");
             }
 
             query = query.Where(m => m.DateTime > DateTime.UtcNow);
+            var futureCount = await query.CountAsync();
+            _logger.LogInformation($"After future date filter: {futureCount}");
 
             var matches = await query
                 .OrderBy(m => m.DateTime)
@@ -427,6 +447,7 @@ public class MatchService : IMatchService
                 p.Id,
                 p.UserId,
                 p.User.Name ?? "",
+                p.User.Phone,
                 p.Role,
                 p.CreatedAt
             ));
