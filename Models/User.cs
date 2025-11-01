@@ -22,6 +22,8 @@ public class User
     [EmailAddress]
     public string? Email { get; set; }
 
+    public bool IsAdmin { get; set; } = false;
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

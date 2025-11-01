@@ -1,5 +1,117 @@
 @MatchPlatformApi_HostAddress = http://localhost:5115
 
+# Weather API (for testing)
+GET {{MatchPlatformApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
+
+# Merchant APIs
+
+# 使用者申請成為商家 (需要 JWT Token)
+POST {{MatchPlatformApi_HostAddress}}/api/Merchant/apply
+Content-Type: application/json
+Authorization: Bearer YOUR_JWT_TOKEN_HERE
+
+{
+  "businessName": "測試餐廳",
+  "address": "台北市中正區忠孝東路一段100號",
+  "phone": "02-2345-6789",
+  "storeImage": "https://example.com/store-image.jpg"
+}
+
+###
+
+# 管理員審核商家申請 - 核准 (需要管理員 JWT Token)
+PUT {{MatchPlatformApi_HostAddress}}/api/Merchant/1/review
+Content-Type: application/json
+Authorization: Bearer YOUR_ADMIN_JWT_TOKEN_HERE
+
+{
+  "status": 1,
+  "reviewNote": "商家資料審核通過，歡迎加入平台！"
+}
+
+###
+
+# 管理員審核商家申請 - 拒絕 (需要管理員 JWT Token)
+PUT {{MatchPlatformApi_HostAddress}}/api/Merchant/1/review
+Content-Type: application/json
+Authorization: Bearer YOUR_ADMIN_JWT_TOKEN_HERE
+
+{
+  "status": 2,
+  "reviewNote": "商家資料不完整，請重新提交申請。"
+}
+
+###
+
+# 取得所有商家申請列表 (僅限管理員)
+GET {{MatchPlatformApi_HostAddress}}/api/Merchant
+Accept: application/json
+Authorization: Bearer YOUR_ADMIN_JWT_TOKEN_HERE
+
+###
+
+# User APIs
+
+# 取得當前用戶資料 (需要 JWT Token)
+GET {{MatchPlatformApi_HostAddress}}/api/users/profile
+Accept: application/json
+Authorization: Bearer YOUR_JWT_TOKEN_HERE
+
+###
+
+# 更新當前用戶資料 (需要 JWT Token)
+PUT {{MatchPlatformApi_HostAddress}}/api/users/profile
+Content-Type: application/json
+Authorization: Bearer YOUR_JWT_TOKEN_HERE
+
+{
+  "name": "更新後的用戶名稱",
+  "phone": "0912-345-678",
+  "email": "updated@example.com"
+}
+
+###
+
+# 檢查當前用戶是否為管理員 (需要 JWT Token)
+GET {{MatchPlatformApi_HostAddress}}/api/users/check-admin
+Accept: application/json
+Authorization: Bearer YOUR_JWT_TOKEN_HERE
+
+###
+
+# Admin APIs (管理員專用)
+
+# 取得所有用戶列表 (僅限管理員)
+GET {{MatchPlatformApi_HostAddress}}/api/users
+Accept: application/json
+Authorization: Bearer YOUR_ADMIN_JWT_TOKEN_HERE
+
+###
+
+# 根據 ID 取得用戶資訊 (僅限管理員)
+GET {{MatchPlatformApi_HostAddress}}/api/users/1
+Accept: application/json
+Authorization: Bearer YOUR_ADMIN_JWT_TOKEN_HERE
+
+###
+
+# 管理員更新用戶資料 (包含設定管理員權限)
+PUT {{MatchPlatformApi_HostAddress}}/api/users/1/admin
+Content-Type: application/json
+Authorization: Bearer YOUR_ADMIN_JWT_TOKEN_HERE
+
+{
+  "name": "管理員更新的名稱",
+  "phone": "0912-123-456",
+  "email": "admin-updated@example.com",
+  "isAdmin": true
+}
+
+###PlatformApi_HostAddress = http://localhost:5115
+
 GET {{MatchPlatformApi_HostAddress}}/weatherforecast/
 Accept: application/json
 

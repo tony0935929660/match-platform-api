@@ -12,6 +12,7 @@ public class AppDbContext : DbContext
     public DbSet<User> Users { get; set; }
     public DbSet<Match> Matches { get; set; }
     public DbSet<Participant> Participants { get; set; }
+    public DbSet<Merchant> Merchants { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -61,6 +62,24 @@ public class AppDbContext : DbContext
             entity.HasIndex(e => new { e.MatchId, e.UserId }).IsUnique();
         });
 
+        modelBuilder.Entity<Merchant>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.UserId).IsRequired();
+            entity.Property(e => e.BusinessName).IsRequired().HasMaxLength(200);
+            entity.Property(e => e.Address).IsRequired().HasMaxLength(500);
+            entity.Property(e => e.Phone).IsRequired().HasMaxLength(20);
+            entity.Property(e => e.StoreImage).HasMaxLength(255);
+
+            // 建立一對一關係：一個用戶只能有一個商家檔案
+            entity.HasOne(e => e.User)
+                .WithOne()
+                .HasForeignKey<Merchant>(e => e.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(e => e.UserId).IsUnique();
+        });
+
         var dateTimeProperties = modelBuilder.Model.GetEntityTypes()
             .SelectMany(t => t.GetProperties())
             .Where(p => p.ClrType == typeof(DateTime) || p.ClrType == typeof(DateTime?));
@@ -86,7 +105,7 @@ public class AppDbContext : DbContext
     private void UpdateTimestamps()
     {
         var entries = ChangeTracker.Entries()
-            .Where(e => e.Entity is User || e.Entity is Match || e.Entity is Participant)
+            .Where(e => e.Entity is User || e.Entity is Match || e.Entity is Participant || e.Entity is Merchant)
             .Where(e => e.State == EntityState.Added || e.State == EntityState.Modified);
 
         foreach (var entry in entries)

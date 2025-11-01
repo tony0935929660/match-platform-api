@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  # SQL Server 資料庫
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: matchplatform-sqlserver
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=Tony1234!
+      - MSSQL_PID=Developer
+    ports:
+      - "14330:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    networks:
+      - matchplatform-network
+
+  # .NET Core API
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: matchplatform-api
+    ports:
+      - "5115:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ConnectionStrings__DefaultConnection=Server=sqlserver,1433;Database=MatchPlatformDb_Dev;User Id=sa;Password=Tony1234!;TrustServerCertificate=True
+    depends_on:
+      - sqlserver
+    networks:
+      - matchplatform-network
+    restart: unless-stopped
+
+volumes:
+  sqlserver_data:
+
+networks:
+  matchplatform-network:
+    driver: bridge

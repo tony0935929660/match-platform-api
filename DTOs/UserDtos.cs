@@ -8,12 +8,20 @@ public record UpdateUserRequest(
     [StringLength(255)][EmailAddress] string? Email
 );
 
+public record UpdateUserAdminRequest(
+    [StringLength(100)] string? Name,
+    [StringLength(20)][Phone] string? Phone,
+    [StringLength(255)][EmailAddress] string? Email,
+    bool? IsAdmin
+);
+
 public record UserResponse(
     int Id,
     string LineId,
     string? Name,
     string? Phone,
     string? Email,
+    bool IsAdmin,
     DateTime CreatedAt,
     DateTime UpdatedAt
 );
