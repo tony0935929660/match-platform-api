@@ -48,8 +48,10 @@ nano .env
 # 修改以下重要設定：
 # - SA_PASSWORD: 資料庫密碼
 # - JWT_SECRET_KEY: JWT 密鑰
-# - LINE_CHANNEL_ACCESS_TOKEN: LINE 頻道 Token
-# - SERVER_NAME: 您的域名或 IP
+# - SERVER_NAME: 您的 IP 地址或域名
+#   例如: SERVER_NAME=203.0.113.123 (替換為您的實際 IP)
+#   或者: SERVER_NAME=your-domain.com (如果有域名)
+#   或者: SERVER_NAME=_ (接受所有 IP/域名)
 ```
 
 ### 3. 執行部署腳本
