@@ -1,0 +1,58 @@
+version: '3.8'
+
+services:
+  # SQL Server 資料庫
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: matchplatform-sqlserver
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=Tony1234!@#
+      - MSSQL_PID=Developer
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    networks:
+      - matchplatform-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P Tony1234!@# -Q 'SELECT 1'"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # .NET Core API
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: matchplatform-api
+    ports:
+      - "5115:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__DefaultConnection=Server=sqlserver,1433;Database=MatchPlatformDb;User Id=sa;Password=Tony1234!@#;TrustServerCertificate=True
+      - JwtSettings__SecretKey=YourSuperSecretKeyThatIsAtLeast256BitsLongForSecurityPurposes123456789
+      - JwtSettings__Issuer=MatchPlatformApi
+      - JwtSettings__Audience=MatchPlatformClient
+      - JwtSettings__ExpirationMinutes=60
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    networks:
+      - matchplatform-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  sqlserver_data:
+
+networks:
+  matchplatform-network:
+    driver: bridge
