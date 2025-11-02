@@ -1,0 +1,60 @@
+version: '3.8'
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2019-latest
+    container_name: matchplatform-sqlserver-express
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=${DB_PASSWORD}
+      - MSSQL_PID=Express
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    networks:
+      - matchplatform-network
+    restart: unless-stopped
+    command: >
+      /bin/bash -c "
+      /opt/mssql/bin/mssql-conf set memory.memorylimitmb 1024 &&
+      /opt/mssql/bin/mssql-conf set sqlagent.enabled false &&
+      /opt/mssql/bin/sqlservr"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P ${DB_PASSWORD} -Q 'SELECT 1' || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: matchplatform-api
+    ports:
+      - "5000:5000"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:5000
+      - ConnectionStrings__DefaultConnection=Server=sqlserver,1433;Database=MatchPlatformDB;User Id=sa;Password=${DB_PASSWORD};TrustServerCertificate=true;Connection Timeout=60;
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY}
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    networks:
+      - matchplatform-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  sqlserver_data:
+
+networks:
+  matchplatform-network:
+    driver: bridge
