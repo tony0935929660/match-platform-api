@@ -213,6 +213,14 @@ public class MatchService : IMatchService
             {
                 var host = m.Participants.FirstOrDefault(p => p.Role == Role.Host);
                 var participants = m.Participants.Where(p => p.Role == Role.Participant).ToList();
+                
+                // 查詢當前用戶在此牌局的角色
+                Role? userRole = null;
+                if (currentUserId > 0)
+                {
+                    var currentUserParticipant = m.Participants.FirstOrDefault(p => p.UserId == currentUserId);
+                    userRole = currentUserParticipant?.Role;
+                }
 
                 return new MatchListResponse(
                     m.Id,
@@ -225,7 +233,8 @@ public class MatchService : IMatchService
                     m.Price,          // 7. 費用
                     m.Unit,           // 8. 時間單位
                     m.DateTime,       // 9. 日期
-                    m.Remark          // 10. 備註
+                    m.Remark,         // 10. 備註
+                    userRole          // 11. 當前用戶在此牌局的角色
                 );
             });
         }

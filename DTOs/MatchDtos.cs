@@ -58,7 +58,8 @@ public record MatchListResponse(
     int Price,             // 7. 費用
     TimeUnit Unit,         // 8. 時間單位
     DateTime DateTime,     // 9. 日期
-    string? Remark         // 10. 備註
+    string? Remark,        // 10. 備註
+    Role? UserRole = null  // 11. 當前用戶在此牌局的角色
 );
 
 public record ParticipantResponse(
