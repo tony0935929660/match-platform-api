@@ -34,6 +34,16 @@ public class MatchService : IMatchService
     {
         try
         {
+            // 檢查使用者是否為已通過的商家
+            var merchant = await _context.Merchants
+                .FirstOrDefaultAsync(m => m.UserId == userId && m.Status == MerchantStatus.Approved);
+            
+            if (merchant == null)
+            {
+                _logger.LogWarning("User {UserId} attempted to create match but is not an approved merchant", userId);
+                return null;
+            }
+
             var match = new Match
             {
                 Court = request.Court,
@@ -65,7 +75,7 @@ public class MatchService : IMatchService
             _context.Participants.Add(hostParticipant);
             await _context.SaveChangesAsync();
 
-            _logger.LogInformation("Match created with ID: {MatchId} by User: {UserId}", match.Id, userId);
+            _logger.LogInformation("Match created with ID: {MatchId} by approved merchant User: {UserId}", match.Id, userId);
 
             return new MatchResponse(
                 match.Id,
