@@ -75,7 +75,18 @@ public class MatchController : ControllerBase
     {
         try
         {
-            var result = await _matchService.GetMatchByIdAsync(id);
+            // 獲取當前用戶ID（如果有的話）
+            int? currentUserId = null;
+            if (User.Identity?.IsAuthenticated == true)
+            {
+                var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                if (int.TryParse(userIdClaim, out var userId))
+                {
+                    currentUserId = userId;
+                }
+            }
+
+            var result = await _matchService.GetMatchByIdAsync(id, currentUserId);
             
             if (result == null)
             {

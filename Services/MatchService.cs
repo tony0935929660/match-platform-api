@@ -9,7 +9,7 @@ namespace MatchPlatformApi.Services;
 public interface IMatchService
 {
     Task<MatchResponse?> CreateMatchAsync(CreateMatchRequest request, int userId);
-    Task<MatchResponse?> GetMatchByIdAsync(int id);
+    Task<MatchResponse?> GetMatchByIdAsync(int id, int? currentUserId = null);
     Task<IEnumerable<MatchListResponse>> GetMatchesAsync(Area? area = null, DateTime? date = null, string? participationStatus = null, int currentUserId = 0, int pageNumber = 1, int pageSize = 10);
     Task<MatchResponse?> UpdateMatchAsync(int id, UpdateMatchRequest request, int userId);
     Task<bool> DeleteMatchAsync(int id, int userId);
@@ -90,7 +90,8 @@ public class MatchService : IMatchService
                 match.MinGrade,
                 match.Remark,
                 match.CreatedAt,
-                match.UpdatedAt
+                match.UpdatedAt,
+                Role.Host  // 創建者自動成為Host
             );
         }
         catch (Exception ex)
@@ -100,7 +101,7 @@ public class MatchService : IMatchService
         }
     }
 
-    public async Task<MatchResponse?> GetMatchByIdAsync(int id)
+    public async Task<MatchResponse?> GetMatchByIdAsync(int id, int? currentUserId = null)
     {
         try
         {
@@ -108,6 +109,17 @@ public class MatchService : IMatchService
             
             if (match == null)
                 return null;
+
+            Role? userRole = null;
+            
+            // 如果有提供當前用戶ID，查詢該用戶在此牌局的角色
+            if (currentUserId.HasValue)
+            {
+                var participant = await _context.Participants
+                    .FirstOrDefaultAsync(p => p.MatchId == id && p.UserId == currentUserId.Value);
+                
+                userRole = participant?.Role;
+            }
 
             return new MatchResponse(
                 match.Id,
@@ -122,7 +134,8 @@ public class MatchService : IMatchService
                 match.MinGrade,
                 match.Remark,
                 match.CreatedAt,
-                match.UpdatedAt
+                match.UpdatedAt,
+                userRole
             );
         }
         catch (Exception ex)
@@ -284,7 +297,8 @@ public class MatchService : IMatchService
                 match.MinGrade,
                 match.Remark,
                 match.CreatedAt,
-                match.UpdatedAt
+                match.UpdatedAt,
+                Role.Host  // 能更新的用戶必定是Host
             );
         }
         catch (Exception ex)

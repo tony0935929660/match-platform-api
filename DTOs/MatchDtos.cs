@@ -43,7 +43,8 @@ public record MatchResponse(
     float? MinGrade,
     string? Remark,
     DateTime CreatedAt,
-    DateTime UpdatedAt
+    DateTime UpdatedAt,
+    Role? UserRole = null  // 當前用戶在此牌局的角色
 );
 
 public record MatchListResponse(
