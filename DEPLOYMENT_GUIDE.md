@@ -1,0 +1,306 @@
+# MatchPlatform API - Linux 生產環境部署指南
+
+## 📋 系統需求
+
+- Ubuntu 20.04+ 或 CentOS 8+
+- Docker 20.10+
+- Docker Compose 2.0+
+- 至少 4GB RAM
+- 至少 20GB 硬碟空間
+
+## 🔧 環境準備
+
+### 1. 安裝 Docker
+
+#### Ubuntu/Debian
+```bash
+# 更新套件列表
+sudo apt update
+
+# 安裝必要套件
+sudo apt install -y apt-transport-https ca-certificates curl gnupg lsb-release
+
+# 新增 Docker 官方 GPG key
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /usr/share/keyrings/docker-archive-keyring.gpg
+
+# 新增 Docker repository
+echo "deb [arch=amd64 signed-by=/usr/share/keyrings/docker-archive-keyring.gpg] https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+
+# 安裝 Docker
+sudo apt update
+sudo apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
+
+# 啟動並設定開機自動啟動
+sudo systemctl start docker
+sudo systemctl enable docker
+
+# 將使用者加入 docker 群組
+sudo usermod -aG docker $USER
+```
+
+#### CentOS/RHEL
+```bash
+# 安裝必要套件
+sudo yum install -y yum-utils
+
+# 新增 Docker repository
+sudo yum-config-manager --add-repo https://download.docker.com/linux/centos/docker-ce.repo
+
+# 安裝 Docker
+sudo yum install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
+
+# 啟動並設定開機自動啟動
+sudo systemctl start docker
+sudo systemctl enable docker
+
+# 將使用者加入 docker 群組
+sudo usermod -aG docker $USER
+```
+
+### 2. 驗證安裝
+```bash
+# 重新登入或執行
+newgrp docker
+
+# 測試 Docker
+docker --version
+docker compose version
+```
+
+## 📦 部署步驟
+
+### 1. 準備項目文件
+```bash
+# 創建項目目錄
+sudo mkdir -p /opt/matchplatform
+sudo chown $USER:$USER /opt/matchplatform
+cd /opt/matchplatform
+
+# 上傳或複製項目文件到此目錄
+# 需要的文件：
+# - 所有源代碼文件
+# - docker-compose.vm.yml
+# - Dockerfile
+# - nginx.conf
+# - appsettings.Production.json
+```
+
+### 2. 設定環境變數（可選）
+```bash
+# 創建 .env 文件（如需自定義配置）
+cat > .env << EOF
+SA_PASSWORD=YourStrongPassword123!
+DB_NAME=MatchPlatformDb_Prod
+API_PORT=8080
+WEB_PORT=80
+EOF
+```
+
+### 3. 啟動服務
+```bash
+# 進入項目目錄
+cd /opt/matchplatform
+
+# 啟動服務（第一次會自動建置映像）
+docker compose -f docker-compose.vm.yml up -d
+
+# 查看服務狀態
+docker compose -f docker-compose.vm.yml ps
+
+# 查看日誌
+docker compose -f docker-compose.vm.yml logs -f
+```
+
+### 4. 驗證部署
+```bash
+# 檢查容器狀態
+docker ps
+
+# 測試 API 健康檢查
+curl http://localhost:8080/health
+
+# 測試 Nginx 代理
+curl http://localhost/health
+
+# 檢查 Swagger 文檔
+curl http://localhost/swagger
+```
+
+## 🔍 常用管理命令
+
+### 服務管理
+```bash
+# 啟動服務
+docker compose -f docker-compose.vm.yml up -d
+
+# 停止服務
+docker compose -f docker-compose.vm.yml down
+
+# 重啟服務
+docker compose -f docker-compose.vm.yml restart
+
+# 重新建置並啟動
+docker compose -f docker-compose.vm.yml up --build -d
+
+# 查看服務狀態
+docker compose -f docker-compose.vm.yml ps
+```
+
+### 日誌管理
+```bash
+# 查看所有服務日誌
+docker compose -f docker-compose.vm.yml logs
+
+# 實時查看日誌
+docker compose -f docker-compose.vm.yml logs -f
+
+# 查看特定服務日誌
+docker compose -f docker-compose.vm.yml logs api
+docker compose -f docker-compose.vm.yml logs nginx
+docker compose -f docker-compose.vm.yml logs sqlserver
+```
+
+### 資料庫管理
+```bash
+# 連接到 SQL Server 容器
+docker exec -it matchplatform-sqlserver /opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P 'Tony1234!'
+
+# 備份資料庫
+docker exec matchplatform-sqlserver /opt/mssql-tools/bin/sqlcmd \
+  -S localhost -U sa -P 'Tony1234!' \
+  -Q "BACKUP DATABASE MatchPlatformDb_Prod TO DISK = '/var/opt/mssql/backup/matchplatform_$(date +%Y%m%d_%H%M%S).bak'"
+
+# 複製備份檔案到主機
+docker cp matchplatform-sqlserver:/var/opt/mssql/backup/ ./backup/
+```
+
+## 🔧 系統配置
+
+### 防火牆設定
+```bash
+# Ubuntu (UFW)
+sudo ufw allow 80/tcp
+sudo ufw allow 443/tcp
+sudo ufw allow 1433/tcp  # 如需外部資料庫連接
+
+# CentOS (firewalld)
+sudo firewall-cmd --permanent --add-port=80/tcp
+sudo firewall-cmd --permanent --add-port=443/tcp
+sudo firewall-cmd --permanent --add-port=1433/tcp  # 如需外部資料庫連接
+sudo firewall-cmd --reload
+```
+
+### 系統服務設定（開機自動啟動）
+```bash
+# 創建 systemd 服務文件
+sudo tee /etc/systemd/system/matchplatform.service > /dev/null <<EOF
+[Unit]
+Description=MatchPlatform API Service
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/matchplatform
+ExecStart=/usr/bin/docker compose -f docker-compose.vm.yml up -d
+ExecStop=/usr/bin/docker compose -f docker-compose.vm.yml down
+TimeoutStartSec=0
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+# 啟用服務
+sudo systemctl enable matchplatform.service
+sudo systemctl start matchplatform.service
+```
+
+## 🚨 故障排除
+
+### 常見問題
+
+#### 1. 容器無法啟動
+```bash
+# 檢查 Docker 狀態
+sudo systemctl status docker
+
+# 檢查容器日誌
+docker compose -f docker-compose.vm.yml logs
+
+# 檢查磁碟空間
+df -h
+
+# 清理 Docker 系統
+docker system prune -f
+```
+
+#### 2. 資料庫連接失敗
+```bash
+# 檢查 SQL Server 容器狀態
+docker logs matchplatform-sqlserver
+
+# 測試資料庫連接
+docker exec matchplatform-sqlserver /opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P 'Tony1234!' -Q "SELECT @@VERSION"
+```
+
+#### 3. Nginx 502 錯誤
+```bash
+# 檢查 API 容器狀態
+docker logs matchplatform-api
+
+# 檢查 Nginx 配置
+docker exec matchplatform-nginx nginx -t
+
+# 重啟 Nginx
+docker compose -f docker-compose.vm.yml restart nginx
+```
+
+## 📊 監控和維護
+
+### 系統監控
+```bash
+# 查看資源使用情況
+docker stats
+
+# 查看磁碟使用
+docker system df
+
+# 定期清理
+docker system prune -f
+```
+
+### 更新部署
+```bash
+# 拉取最新代碼
+git pull
+
+# 重新建置並部署
+docker compose -f docker-compose.vm.yml down
+docker compose -f docker-compose.vm.yml up --build -d
+```
+
+## 🌐 網路訪問
+
+部署完成後，可以通過以下地址訪問：
+
+- **主要入口**: `http://YOUR_SERVER_IP/`
+- **API 文檔**: `http://YOUR_SERVER_IP/swagger`
+- **API 健康檢查**: `http://YOUR_SERVER_IP/health`
+- **直接 API 訪問**: `http://YOUR_SERVER_IP:8080`
+
+## 🔐 安全建議
+
+1. **更改預設密碼**: 修改 `appsettings.Production.json` 中的資料庫密碼
+2. **設定 HTTPS**: 配置 SSL 證書
+3. **限制網路訪問**: 設定防火牆規則
+4. **定期備份**: 設定自動備份腳本
+5. **日誌監控**: 設定日誌輪替和監控
+
+## 📞 支援
+
+如遇到問題，請檢查：
+1. Docker 服務狀態
+2. 容器日誌
+3. 系統資源使用情況
+4. 網路連接狀態
