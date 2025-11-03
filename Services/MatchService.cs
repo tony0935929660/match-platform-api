@@ -194,13 +194,15 @@ public class MatchService : IMatchService
                 return new MatchListResponse(
                     m.Id,
                     m.Court,           // 1. 場地
-                    host?.User?.Name ?? "Unknown", // 2. 揪團人名字
-                    participants.Select(p => p.User?.Name ?? "Unknown").ToList(), // 3. 參與者名字列表
-                    m.MaxGrade,       // 4. 最高等級
-                    m.MinGrade,       // 5. 最低等級
-                    m.Price,          // 6. 費用
-                    m.Unit,           // 7. 時間單位
-                    m.DateTime        // 8. 日期
+                    m.Address,         // 2. 地址
+                    host?.User?.Name ?? "Unknown", // 3. 揪團人名字
+                    participants.Select(p => p.User?.Name ?? "Unknown").ToList(), // 4. 參與者名字列表
+                    m.MaxGrade,       // 5. 最高等級
+                    m.MinGrade,       // 6. 最低等級
+                    m.Price,          // 7. 費用
+                    m.Unit,           // 8. 時間單位
+                    m.DateTime,       // 9. 日期
+                    m.Remark          // 10. 備註
                 );
             });
         }

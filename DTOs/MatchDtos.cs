@@ -49,13 +49,15 @@ public record MatchResponse(
 public record MatchListResponse(
     int Id,
     string Court,           // 1. 場地
-    string Host,           // 2. 揪團人名字 (role=host)
-    List<string> Participants, // 3. 參與者名字列表 (role=participant)
-    float? MaxGrade,       // 4. 最高等級
-    float? MinGrade,       // 5. 最低等級
-    int Price,             // 6. 費用
-    TimeUnit Unit,         // 7. 時間單位
-    DateTime DateTime      // 8. 日期
+    string Address,         // 2. 地址
+    string Host,           // 3. 揪團人名字 (role=host)
+    List<string> Participants, // 4. 參與者名字列表 (role=participant)
+    float? MaxGrade,       // 5. 最高等級
+    float? MinGrade,       // 6. 最低等級
+    int Price,             // 7. 費用
+    TimeUnit Unit,         // 8. 時間單位
+    DateTime DateTime,     // 9. 日期
+    string? Remark         // 10. 備註
 );
 
 public record ParticipantResponse(
