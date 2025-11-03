@@ -1,14 +1,14 @@
 version: '3.8'
 
 services:
-  # SQL Server 資料庫
+  # SQL Server Express 資料庫
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
     container_name: matchplatform-sqlserver
     environment:
       - ACCEPT_EULA=Y
       - SA_PASSWORD=Tony1234!
-      - MSSQL_PID=Developer
+      - MSSQL_PID=Express
     ports:
       - "1433:1433"
     volumes:

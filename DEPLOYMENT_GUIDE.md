@@ -12,7 +12,9 @@
 
 ### 1. 安裝 Docker
 
-#### Ubuntu/Debian
+> ⚠️ **注意**: 請根據你的 Linux 發行版選擇對應的安裝方法
+
+#### 方法一：Ubuntu/Debian (推薦)
 ```bash
 # 更新套件列表
 sudo apt update
@@ -26,9 +28,14 @@ curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o 
 # 新增 Docker repository
 echo "deb [arch=amd64 signed-by=/usr/share/keyrings/docker-archive-keyring.gpg] https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
 
-# 安裝 Docker
+# 更新套件列表
 sudo apt update
+
+# 安裝 Docker 和 Docker Compose
 sudo apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
+
+# 如果上面的 docker-compose-plugin 無法安裝，可以安裝傳統版本
+sudo apt install -y docker-compose
 
 # 啟動並設定開機自動啟動
 sudo systemctl start docker
@@ -36,9 +43,12 @@ sudo systemctl enable docker
 
 # 將使用者加入 docker 群組
 sudo usermod -aG docker $USER
+
+# 重新登入或執行以下命令使群組變更生效
+newgrp docker
 ```
 
-#### CentOS/RHEL
+#### 方法二：CentOS/RHEL/Rocky Linux
 ```bash
 # 安裝必要套件
 sudo yum install -y yum-utils
@@ -55,16 +65,85 @@ sudo systemctl enable docker
 
 # 將使用者加入 docker 群組
 sudo usermod -aG docker $USER
+
+# 重新登入或執行以下命令使群組變更生效
+newgrp docker
+```
+
+#### 方法三：簡易安裝 (適用於大部分 Linux 發行版)
+```bash
+# 使用 Docker 官方安裝腳本
+curl -fsSL https://get.docker.com -o get-docker.sh
+sudo sh get-docker.sh
+
+# 安裝 Docker Compose
+sudo curl -L "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
+sudo chmod +x /usr/local/bin/docker-compose
+
+# 啟動並設定開機自動啟動
+sudo systemctl start docker
+sudo systemctl enable docker
+
+# 將使用者加入 docker 群組
+sudo usermod -aG docker $USER
+
+# 重新登入或執行以下命令使群組變更生效
+newgrp docker
 ```
 
 ### 2. 驗證安裝
 ```bash
-# 重新登入或執行
-newgrp docker
-
-# 測試 Docker
+# 檢查 Docker 版本
 docker --version
+
+# 檢查 Docker Compose 版本 (可能是以下其中一種命令)
 docker compose version
+# 或
+docker-compose --version
+
+# 如果遇到權限問題，可以臨時設定 socket 權限
+sudo chmod 666 /var/run/docker.sock
+
+# 測試 Docker 運行
+docker run hello-world
+```
+
+### 3. SSH 設定 (如需從 Git 拉取代碼)
+```bash
+# 修正 SSH 目錄和 key 檔案權限
+chmod 700 ~/.ssh
+chmod 600 ~/.ssh/id_rsa_feng
+
+# 啟動 SSH agent
+eval "$(ssh-agent -s)"
+
+# 添加 SSH key (替換為你的實際 key 檔名)
+ssh-add ~/.ssh/id_rsa_feng
+
+# 驗證 SSH key
+ssh-add -l
+
+# 測試 Git 連接
+ssh -T git@github.com
+```
+# 或
+docker-compose --version
+
+# 測試 Docker 是否正常運作
+docker run hello-world
+
+# 檢查 Docker 服務狀態
+sudo systemctl status docker
+```
+
+### 3. 如果遇到權限問題
+```bash
+# 如果出現 "permission denied" 錯誤，執行以下命令
+sudo chmod 666 /var/run/docker.sock
+
+# 或者重新登入讓群組變更生效
+logout
+# 重新 SSH 連線
 ```
 
 ## 📦 部署步驟
@@ -93,8 +172,15 @@ SA_PASSWORD=YourStrongPassword123!
 DB_NAME=MatchPlatformDb_Prod
 API_PORT=8080
 WEB_PORT=80
+# SQL Server 版本設定
+# Express: 免費版本，適用於小型應用（預設）
+# Developer: 開發版本，功能完整但僅供開發使用
+# Standard: 標準版本，需要授權
+MSSQL_PID=Express
 EOF
 ```
+
+**注意**: 虛擬機配置預設使用 SQL Server Express 版本，這是免費版本，適合生產環境的小型應用。
 
 ### 3. 啟動服務
 ```bash
@@ -219,6 +305,42 @@ sudo systemctl start matchplatform.service
 ## 🚨 故障排除
 
 ### 常見問題
+
+#### 0. Docker 權限問題
+```bash
+# 如果出現 "permission denied" 錯誤
+sudo chmod 666 /var/run/docker.sock
+
+# 或者重新加入 docker 群組
+sudo usermod -aG docker $USER
+newgrp docker
+
+# 重啟 Docker 服務
+sudo systemctl restart docker
+```
+
+#### 0.1. SSH Agent 問題
+```bash
+# 啟動 SSH agent
+eval "$(ssh-agent -s)"
+
+# 檢查正確的 key 檔名
+ls -la ~/.ssh/
+
+# 修正 SSH key 權限 (重要！)
+chmod 600 ~/.ssh/id_rsa_feng
+chmod 700 ~/.ssh
+
+# 添加 SSH key (確認檔名正確)
+ssh-add ~/.ssh/id_rsa_feng
+
+# 如果 key 有密碼保護，會提示輸入密碼
+# 驗證 key 已添加
+ssh-add -l
+
+# 測試 GitHub 連接
+ssh -T git@github.com
+```
 
 #### 1. 容器無法啟動
 ```bash
