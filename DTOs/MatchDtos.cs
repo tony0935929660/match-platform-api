@@ -10,6 +10,7 @@ public record CreateMatchRequest(
     [Required][StringLength(255)] string Address,
     [Required] DateTime DateTime,
     [Required][Range(0, int.MaxValue)] int Price,
+    [Required] TimeUnit Unit,
     [Required][Range(1, 100)] int RequiredPeople,
     [Range(1.0, float.MaxValue)] float? MaxGrade = null,
     [Range(1.0, float.MaxValue)] float? MinGrade = null,
@@ -22,6 +23,7 @@ public record UpdateMatchRequest(
     [StringLength(255)] string? Address,
     DateTime? DateTime,
     [Range(0, int.MaxValue)] int? Price,
+    TimeUnit? Unit,
     [Range(1, 100)] int? RequiredPeople,
     [Range(1.0, float.MaxValue)] float? MaxGrade,
     [Range(1.0, float.MaxValue)] float? MinGrade,
@@ -35,6 +37,7 @@ public record MatchResponse(
     string Address,
     DateTime DateTime,
     int Price,
+    TimeUnit Unit,
     int RequiredPeople,
     float? MaxGrade,
     float? MinGrade,
@@ -51,7 +54,8 @@ public record MatchListResponse(
     float? MaxGrade,       // 4. 最高等級
     float? MinGrade,       // 5. 最低等級
     int Price,             // 6. 費用
-    DateTime DateTime      // 7. 日期
+    TimeUnit Unit,         // 7. 時間單位
+    DateTime DateTime      // 8. 日期
 );
 
 public record ParticipantResponse(

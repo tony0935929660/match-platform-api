@@ -41,6 +41,7 @@ public class MatchService : IMatchService
                 Address = request.Address,
                 DateTime = request.DateTime,
                 Price = request.Price,
+                Unit = request.Unit,
                 RequiredPeople = request.RequiredPeople,
                 MaxGrade = request.MaxGrade,
                 MinGrade = request.MinGrade,
@@ -73,6 +74,7 @@ public class MatchService : IMatchService
                 match.Address,
                 match.DateTime,
                 match.Price,
+                match.Unit,
                 match.RequiredPeople,
                 match.MaxGrade,
                 match.MinGrade,
@@ -104,6 +106,7 @@ public class MatchService : IMatchService
                 match.Address,
                 match.DateTime,
                 match.Price,
+                match.Unit,
                 match.RequiredPeople,
                 match.MaxGrade,
                 match.MinGrade,
@@ -196,7 +199,8 @@ public class MatchService : IMatchService
                     m.MaxGrade,       // 4. 最高等級
                     m.MinGrade,       // 5. 最低等級
                     m.Price,          // 6. 費用
-                    m.DateTime        // 7. 日期
+                    m.Unit,           // 7. 時間單位
+                    m.DateTime        // 8. 日期
                 );
             });
         }
@@ -234,6 +238,9 @@ public class MatchService : IMatchService
             if (request.Price.HasValue)
                 match.Price = request.Price.Value;
             
+            if (request.Unit.HasValue)
+                match.Unit = request.Unit.Value;
+            
             if (request.RequiredPeople.HasValue)
                 match.RequiredPeople = request.RequiredPeople.Value;
             
@@ -259,6 +266,7 @@ public class MatchService : IMatchService
                 match.Address,
                 match.DateTime,
                 match.Price,
+                match.Unit,
                 match.RequiredPeople,
                 match.MaxGrade,
                 match.MinGrade,

@@ -65,6 +65,9 @@ namespace MatchPlatformApi.Migrations
                     b.Property<int>("RequiredPeople")
                         .HasColumnType("int");
 
+                    b.Property<int>("Unit")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
 

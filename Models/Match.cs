@@ -27,6 +27,9 @@ public class Match
     public int Price { get; set; }
 
     [Required]
+    public TimeUnit Unit { get; set; } = TimeUnit.Once;
+
+    [Required]
     [Range(1, 100)]
     public int RequiredPeople { get; set; }
 
