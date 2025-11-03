@@ -69,9 +69,31 @@ public class AuthService : IAuthService
                 _logger.LogInformation("User logged in with LINE ID: {LineId}", lineProfile.UserId);
             }
 
+            // 查詢關聯的merchant資料
+            var merchant = await _context.Merchants
+                .FirstOrDefaultAsync(m => m.UserId == user.Id);
+
+            MerchantDto? merchantDto = null;
+            if (merchant != null)
+            {
+                merchantDto = new MerchantDto
+                {
+                    Id = merchant.Id,
+                    UserId = merchant.UserId,
+                    BusinessName = merchant.BusinessName,
+                    Address = merchant.Address,
+                    Phone = merchant.Phone,
+                    StoreImage = merchant.StoreImage,
+                    Status = merchant.Status,
+                    ReviewNote = merchant.ReviewNote,
+                    CreatedAt = merchant.CreatedAt,
+                    UpdatedAt = merchant.UpdatedAt
+                };
+            }
+
             var token = _jwtService.GenerateToken(user);
 
-            return new AuthResponse(token, user);
+            return new AuthResponse(token, user, merchantDto);
         }
         catch (Exception ex)
         {

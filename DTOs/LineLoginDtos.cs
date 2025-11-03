@@ -13,7 +13,8 @@ public record LineUserProfile(
 
 public record AuthResponse(
     string Token,
-    User User
+    User User,
+    MerchantDto? Merchant = null
 );
 
 public record LineAccessTokenResponse(
