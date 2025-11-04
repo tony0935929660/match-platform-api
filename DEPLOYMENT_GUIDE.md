@@ -510,14 +510,21 @@ curl -X POST http://YOUR_PUBLIC_IP:5000/api/matches \
 
 #### JavaScript 調用範例
 ```javascript
-const BASE_URL = 'http://YOUR_PUBLIC_IP:5000';
+// 開發環境或直接 API 訪問
+const BASE_URL = 'http://167.179.66.184:5000';
+
+// 透過 Nginx 代理訪問（推薦）
+const BASE_URL_PROXY = 'http://167.179.66.184/api';
+
+// HTTPS 訪問（如果已設定 SSL）
+const BASE_URL_HTTPS = 'https://167.179.66.184/api';
 
 // 獲取比賽列表
-const matches = await fetch(`${BASE_URL}/api/matches`)
+const matches = await fetch(`${BASE_URL_PROXY}/matches`)
   .then(res => res.json());
 
 // LINE 登入
-const loginResponse = await fetch(`${BASE_URL}/api/auth/line-login`, {
+const loginResponse = await fetch(`${BASE_URL_PROXY}/auth/line-login`, {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({ accessToken: 'your_line_token' })
@@ -525,7 +532,7 @@ const loginResponse = await fetch(`${BASE_URL}/api/auth/line-login`, {
 const { token } = await loginResponse.json();
 
 // 創建比賽
-const newMatch = await fetch(`${BASE_URL}/api/matches`, {
+const newMatch = await fetch(`${BASE_URL_PROXY}/matches`, {
   method: 'POST',
   headers: {
     'Content-Type': 'application/json',
@@ -547,5 +554,201 @@ const newMatch = await fetch(`${BASE_URL}/api/matches`, {
 #### 查看完整 API 文檔
 訪問 Swagger 文檔查看所有可用的 API：
 ```
-http://YOUR_PUBLIC_IP:8080/swagger
+# 透過 Nginx 代理訪問
+http://167.179.66.184/swagger
+
+# 或直接訪問 API 服務
+http://167.179.66.184:5000/swagger
+
+# HTTPS 訪問（如果已設定）
+https://167.179.66.184/swagger
 ```
+
+## 🔒 HTTPS 設定 (可選但推薦)
+
+### 準備工作
+
+確保你的虛擬機已經按照前面的步驟成功部署並運行。
+
+### 方法一：使用 Let's Encrypt 免費 SSL 證書 (推薦)
+
+#### 1. 安裝 Certbot
+```bash
+# 更新套件列表
+sudo apt update
+
+# 安裝 Certbot
+sudo apt install certbot python3-certbot-nginx -y
+```
+
+#### 2. 申請 SSL 證書
+```bash
+# 停止 Docker Nginx 容器避免端口衝突
+docker compose -f docker-compose.vm.yml stop nginx
+
+# 申請證書（替換 yourdomain.com 為你的實際域名）
+sudo certbot certonly --standalone -d yourdomain.com
+
+# 重新啟動 nginx 容器
+docker compose -f docker-compose.vm.yml start nginx
+```
+
+#### 3. 設定證書自動更新
+```bash
+# 建立自動更新腳本
+sudo crontab -e
+
+# 添加以下行（每月檢查並更新證書）
+0 3 1 * * /usr/bin/certbot renew --quiet && docker compose -f /path/to/your/project/docker-compose.vm.yml restart nginx
+```
+
+### 方法二：使用自簽名證書 (測試用)
+
+如果你沒有域名或只是要測試，可以使用自簽名證書：
+
+```bash
+# 創建 SSL 目錄
+mkdir -p ssl
+
+# 生成自簽名證書
+openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
+    -keyout ssl/key.pem \
+    -out ssl/cert.pem \
+    -subj "/C=TW/ST=Taiwan/L=Taipei/O=MatchPlatform/CN=YOUR_PUBLIC_IP"
+
+# 設定適當的權限
+chmod 600 ssl/key.pem
+chmod 644 ssl/cert.pem
+```
+
+### 方法三：使用購買的 SSL 證書
+
+如果你有購買的 SSL 證書：
+
+```bash
+# 創建 SSL 目錄
+mkdir -p ssl
+
+# 將你的證書文件複製到以下位置：
+# - SSL 證書: ssl/cert.pem
+# - 私鑰: ssl/key.pem
+
+# 設定適當的權限
+chmod 600 ssl/key.pem
+chmod 644 ssl/cert.pem
+```
+
+### 啟用 HTTPS
+
+#### 1. 確認證書文件存在
+```bash
+# 檢查證書文件
+ls -la ssl/
+# 應該看到 cert.pem 和 key.pem
+```
+
+#### 2. 重新啟動服務
+```bash
+# 重新啟動所有服務
+docker compose -f docker-compose.vm.yml down
+docker compose -f docker-compose.vm.yml up -d
+
+# 檢查服務狀態
+docker compose -f docker-compose.vm.yml ps
+```
+
+#### 3. 開放防火牆端口
+```bash
+# 開放 HTTPS 端口
+sudo ufw allow 443/tcp
+
+# 檢查防火牆狀態
+sudo ufw status
+```
+
+#### 4. 雲端平台設定
+
+在你的雲端平台（如 Vultr）控制台添加安全群組規則：
+- **Port 443** (TCP) - HTTPS 訪問
+
+### 測試 HTTPS 連線
+
+#### 1. 本地測試
+```bash
+# 測試 HTTPS API
+curl -k https://localhost/api/users
+
+# 測試 HTTP 重定向
+curl -I http://localhost
+# 應該返回 301 重定向到 HTTPS
+```
+
+#### 2. 外部測試
+```bash
+# 替換為你的域名或 IP
+curl -k https://yourdomain.com/api/users
+curl -k https://YOUR_PUBLIC_IP/api/users
+
+# 測試 Swagger UI
+# 瀏覽器訪問: https://yourdomain.com/swagger
+```
+
+### HTTPS 訪問地址
+
+設定完成後，你的 API 將可以通過以下地址訪問：
+
+- **HTTPS API**: `https://yourdomain.com/api/` 或 `https://YOUR_PUBLIC_IP/api/`
+- **HTTPS Swagger**: `https://yourdomain.com/swagger` 或 `https://YOUR_PUBLIC_IP/swagger`
+- **HTTP**: 自動重定向到 HTTPS
+
+### 故障排除
+
+#### 檢查 Nginx 日誌
+```bash
+# 查看 Nginx 錯誤日誌
+docker compose -f docker-compose.vm.yml logs nginx
+
+# 查看詳細日誌
+docker exec matchplatform-nginx cat /var/log/nginx/matchplatform_error.log
+```
+
+#### 檢查證書是否正確掛載
+```bash
+# 進入 Nginx 容器檢查證書
+docker exec -it matchplatform-nginx ls -la /etc/nginx/ssl/
+
+# 檢查證書內容
+docker exec -it matchplatform-nginx openssl x509 -in /etc/nginx/ssl/cert.pem -text -noout
+```
+
+#### 常見問題
+
+1. **502 Bad Gateway**: 檢查 API 容器是否正常運行
+2. **SSL 證書錯誤**: 確認證書文件路徑和權限正確
+3. **連線被拒絕**: 檢查防火牆和雲端安全群組設定
+
+### 安全建議
+
+1. **定期更新證書**: 使用 Let's Encrypt 的自動更新功能
+2. **強化 SSL 配置**: nginx.conf 已包含安全的 SSL 配置
+3. **監控證書到期**: 設定監控提醒證書即將到期
+4. **使用 HSTS**: 考慮啟用 HTTP Strict Transport Security
+
+---
+
+## 📞 技術支援
+
+如果在部署過程中遇到問題，請檢查：
+
+1. 所有容器是否正常運行
+2. 防火牆和安全群組設定
+3. Docker 和 Docker Compose 版本
+4. 伺服器資源使用情況
+5. SSL 證書配置和有效性
+
+## 📝 更新日誌
+
+- **2024-11-04**: 新增 HTTPS 設定指南
+- **2024-11-03**: 更新資料庫遷移步驟
+- **2024-11-02**: 新增 CORS 配置和外部連線指南
+- **2024-11-01**: 初始版本發布

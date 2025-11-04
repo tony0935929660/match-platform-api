@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using Microsoft.AspNetCore.HttpOverrides;
 using System.Reflection;
 using System.Text;
 using MatchPlatformApi.Data;
@@ -129,7 +130,14 @@ builder.Services.AddCors(options =>
     // 更嚴格的 CORS 策略（如果需要 credentials）
     options.AddPolicy("AllowSpecific", policy =>
     {
-        policy.WithOrigins("http://localhost:3000", "http://localhost:5173", "http://127.0.0.1:5173")
+        policy.WithOrigins(
+                "https://167.179.66.184",      // HTTPS
+                "http://167.179.66.184",       // HTTP
+                "https://167.179.66.184:443",  // HTTPS 標準端口
+                "http://167.179.66.184:80",    // HTTP 標準端口
+                "http://167.179.66.184:8888",  // 前端應用 HTTP
+                "https://167.179.66.184:8888"  // 前端應用 HTTPS
+              )
               .AllowAnyMethod()
               .AllowAnyHeader()
               .AllowCredentials();
@@ -141,24 +149,24 @@ var app = builder.Build();
 // CORS 必須在其他 middleware 之前
 app.UseCors("AllowAll");
 
-if (app.Environment.IsDevelopment())
+// 在生產環境也啟用 Swagger（透過 Nginx 控制訪問）
+app.UseSwagger();
+app.UseSwaggerUI(c =>
 {
-    app.UseSwagger();
-    app.UseSwaggerUI(c =>
-    {
-        c.SwaggerEndpoint("/swagger/v1/swagger.json", "Match Platform API v1");
-        c.DocumentTitle = "Match Platform API Documentation";
-    });
-}
-else
+    c.SwaggerEndpoint("/swagger/v1/swagger.json", "Match Platform API v1");
+    c.DocumentTitle = "Match Platform API Documentation";
+});
+
+// 在代理後面運行時的 HTTPS 支援
+app.UseForwardedHeaders(new ForwardedHeadersOptions
+{
+    ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor 
+                     | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto
+});
+
+if (!app.Environment.IsDevelopment())
 {
     app.UseHttpsRedirection();
-    app.UseSwagger();
-    app.UseSwaggerUI(c =>
-    {
-        c.SwaggerEndpoint("/swagger/v1/swagger.json", "Match Platform API v1");
-        c.RoutePrefix = "api-docs";
-    });
 }
 
 app.UseAuthentication();
