@@ -265,15 +265,33 @@ docker cp matchplatform-sqlserver:/var/opt/mssql/backup/ ./backup/
 ### 防火牆設定
 ```bash
 # Ubuntu (UFW)
-sudo ufw allow 80/tcp
-sudo ufw allow 443/tcp
-sudo ufw allow 1433/tcp  # 如需外部資料庫連接
+sudo ufw allow 8080/tcp  # 主要 Web 入口
+sudo ufw allow 5000/tcp  # API 直接訪問
+sudo ufw allow 1433/tcp  # 資料庫連接（可選）
+sudo ufw enable
 
 # CentOS (firewalld)
-sudo firewall-cmd --permanent --add-port=80/tcp
-sudo firewall-cmd --permanent --add-port=443/tcp
-sudo firewall-cmd --permanent --add-port=1433/tcp  # 如需外部資料庫連接
+sudo firewall-cmd --permanent --add-port=8080/tcp
+sudo firewall-cmd --permanent --add-port=5000/tcp
+sudo firewall-cmd --permanent --add-port=1433/tcp
 sudo firewall-cmd --reload
+```
+
+### 雲端平台安全群組設定
+如果使用雲端服務 (Vultr/AWS/Azure/GCP)，需要在控制台設定：
+- **Port 8080** (TCP) - 主要 Web 入口
+- **Port 5000** (TCP) - API 直接訪問  
+- **Port 1433** (TCP) - 資料庫連接（僅在需要外部連接時）
+
+### 外部訪問地址
+```bash
+# 獲取公網 IP
+curl ifconfig.me
+
+# 訪問地址 (替換為你的公網 IP)
+http://YOUR_PUBLIC_IP:8080         # 主要入口
+http://YOUR_PUBLIC_IP:5000         # API 直接訪問
+http://YOUR_PUBLIC_IP:8080/swagger # Swagger 文檔
 ```
 
 ### 系統服務設定（開機自動啟動）
@@ -426,3 +444,108 @@ docker compose -f docker-compose.vm.yml up --build -d
 2. 容器日誌
 3. 系統資源使用情況
 4. 網路連接狀態
+
+## 📡 外部 API 調用
+
+### 可用的 API 端點
+部署完成後，可以通過以下方式調用 API：
+
+#### 主要端點
+```bash
+# 替換 YOUR_PUBLIC_IP 為你的虛擬機公網 IP
+BASE_URL="http://YOUR_PUBLIC_IP:5000"  # 直接 API 訪問
+# 或
+BASE_URL="http://YOUR_PUBLIC_IP:8080"  # 通過 Nginx 代理
+
+# 認證相關
+POST /api/auth/line-login          # LINE 登入
+POST /api/auth/test-login          # 測試登入
+
+# 用戶相關  
+GET  /api/users                    # 獲取所有用戶
+GET  /api/users/{id}               # 獲取特定用戶
+PUT  /api/users/{id}               # 更新用戶資訊
+
+# 比賽相關
+GET  /api/matches                  # 獲取所有比賽
+GET  /api/matches/{id}             # 獲取特定比賽
+POST /api/matches                  # 創建比賽
+PUT  /api/matches/{id}             # 更新比賽
+DELETE /api/matches/{id}           # 刪除比賽
+
+# 商家相關
+GET  /api/merchants                # 獲取所有商家
+POST /api/merchants                # 創建商家
+PUT  /api/merchants/{id}           # 更新商家
+```
+
+#### 調用範例
+```bash
+# 健康檢查
+curl http://YOUR_PUBLIC_IP:5000/health
+
+# 獲取所有比賽
+curl http://YOUR_PUBLIC_IP:5000/api/matches
+
+# LINE 登入
+curl -X POST http://YOUR_PUBLIC_IP:5000/api/auth/line-login \
+  -H "Content-Type: application/json" \
+  -d '{"accessToken":"your_line_access_token"}'
+
+# 創建比賽 (需要授權)
+curl -X POST http://YOUR_PUBLIC_IP:5000/api/matches \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_JWT_TOKEN" \
+  -d '{
+    "title": "測試比賽",
+    "description": "這是一個測試比賽",
+    "location": "台北市",
+    "startTime": "2024-12-01T10:00:00Z",
+    "endTime": "2024-12-01T12:00:00Z",
+    "maxParticipants": 10,
+    "fee": 100,
+    "unit": "Hour"
+  }'
+```
+
+#### JavaScript 調用範例
+```javascript
+const BASE_URL = 'http://YOUR_PUBLIC_IP:5000';
+
+// 獲取比賽列表
+const matches = await fetch(`${BASE_URL}/api/matches`)
+  .then(res => res.json());
+
+// LINE 登入
+const loginResponse = await fetch(`${BASE_URL}/api/auth/line-login`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ accessToken: 'your_line_token' })
+});
+const { token } = await loginResponse.json();
+
+// 創建比賽
+const newMatch = await fetch(`${BASE_URL}/api/matches`, {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'Authorization': `Bearer ${token}`
+  },
+  body: JSON.stringify({
+    title: '新比賽',
+    description: '比賽描述',
+    location: '台北市',
+    startTime: '2024-12-01T10:00:00Z',
+    endTime: '2024-12-01T12:00:00Z',
+    maxParticipants: 10,
+    fee: 100,
+    unit: 'Hour'
+  })
+});
+```
+
+#### 查看完整 API 文檔
+訪問 Swagger 文檔查看所有可用的 API：
+```
+http://YOUR_PUBLIC_IP:8080/swagger
+```

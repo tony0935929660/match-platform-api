@@ -31,14 +31,7 @@ services:
       - matchplatform-network
     restart: unless-stopped
     ports:
-      - "5000:8080"  # API 直接訪問端口改為 5000
-    # 暫時移除健康檢查，避免啟動問題
-    # healthcheck:
-    #   test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:8080/health || exit 1"]
-    #   interval: 30s
-    #   timeout: 10s
-    #   retries: 5
-    #   start_period: 60s
+      - "5000:8080"  # API 直接訪問
 
   # Nginx 反向代理
   nginx:
