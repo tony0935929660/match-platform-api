@@ -59,7 +59,8 @@ public record MatchListResponse(
     TimeUnit Unit,         // 8. 時間單位
     DateTime DateTime,     // 9. 日期
     string? Remark,        // 10. 備註
-    Role? UserRole = null  // 11. 當前用戶在此牌局的角色
+    int RequiredPeople,    // 11. 需要人數
+    Role? UserRole = null  // 12. 當前用戶在此牌局的角色
 );
 
 public record ParticipantResponse(

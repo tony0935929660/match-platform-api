@@ -234,7 +234,8 @@ public class MatchService : IMatchService
                     m.Unit,           // 8. 時間單位
                     m.DateTime,       // 9. 日期
                     m.Remark,         // 10. 備註
-                    userRole          // 11. 當前用戶在此牌局的角色
+                    m.RequiredPeople, // 11. 需要人數
+                    userRole          // 12. 當前用戶在此牌局的角色
                 );
             });
         }
