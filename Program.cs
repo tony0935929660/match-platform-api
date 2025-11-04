@@ -125,9 +125,21 @@ builder.Services.AddCors(options =>
               .AllowAnyMethod()
               .AllowAnyHeader();
     });
+    
+    // 更嚴格的 CORS 策略（如果需要 credentials）
+    options.AddPolicy("AllowSpecific", policy =>
+    {
+        policy.WithOrigins("http://localhost:3000", "http://localhost:5173", "http://127.0.0.1:5173")
+              .AllowAnyMethod()
+              .AllowAnyHeader()
+              .AllowCredentials();
+    });
 });
 
 var app = builder.Build();
+
+// CORS 必須在其他 middleware 之前
+app.UseCors("AllowAll");
 
 if (app.Environment.IsDevelopment())
 {
@@ -148,8 +160,6 @@ else
         c.RoutePrefix = "api-docs";
     });
 }
-
-app.UseCors("AllowAll");
 
 app.UseAuthentication();
 app.UseAuthorization();
