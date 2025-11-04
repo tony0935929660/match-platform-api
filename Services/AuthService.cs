@@ -50,6 +50,7 @@ public class AuthService : IAuthService
                 user = new User
                 {
                     LineId = lineProfile.UserId,
+                    Name = lineProfile.DisplayName,
                     CreatedAt = DateTime.UtcNow,
                     UpdatedAt = DateTime.UtcNow
                 };
