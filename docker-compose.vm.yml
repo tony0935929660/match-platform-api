@@ -38,8 +38,8 @@ services:
     image: nginx:alpine
     container_name: matchplatform-nginx
     ports:
-      - "80:80"
-      - "443:443"
+      - "8080:80"    # 使用 8080 代替 80
+      - "8443:443"   # 使用 8443 代替 443
     volumes:
       - ./nginx.conf:/etc/nginx/conf.d/default.conf
       - ./ssl:/etc/nginx/ssl  # SSL 證書目錄

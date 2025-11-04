@@ -133,8 +133,8 @@ builder.Services.AddCors(options =>
         policy.WithOrigins(
                 "https://167.179.66.184",      // HTTPS
                 "http://167.179.66.184",       // HTTP
-                "https://167.179.66.184:443",  // HTTPS 標準端口
-                "http://167.179.66.184:80",    // HTTP 標準端口
+                "https://167.179.66.184:8443", // HTTPS Nginx 代理
+                "http://167.179.66.184:8080",  // HTTP Nginx 代理
                 "http://167.179.66.184:8888",  // 前端應用 HTTP
                 "https://167.179.66.184:8888"  // 前端應用 HTTPS
               )

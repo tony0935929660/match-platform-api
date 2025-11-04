@@ -26,7 +26,18 @@ sudo apt install -y apt-transport-https ca-certificates curl gnupg lsb-release
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /usr/share/keyrings/docker-archive-keyring.gpg
 
 # 新增 Docker repository
-echo "deb [arch=amd64 signed-by=/usr/share/keyrings/docker-archive-keyring.gpg] https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+echo "deb [arc#### 查看完整 API 文檔
+訪問 Swagger 文檔查看所有可用的 API：
+```
+# 透過 Nginx 代理訪問
+http://167.179.66.184:8080/swagger
+
+# 或直接訪問 API 服務
+http://167.179.66.184:5000/swagger
+
+# HTTPS 訪問（如果已設定）
+https://167.179.66.184:8443/swagger
+```ed-by=/usr/share/keyrings/docker-archive-keyring.gpg] https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
 
 # 更新套件列表
 sudo apt update
@@ -514,10 +525,10 @@ curl -X POST http://YOUR_PUBLIC_IP:5000/api/matches \
 const BASE_URL = 'http://167.179.66.184:5000';
 
 // 透過 Nginx 代理訪問（推薦）
-const BASE_URL_PROXY = 'http://167.179.66.184/api';
+const BASE_URL_PROXY = 'http://167.179.66.184:8080/api';
 
 // HTTPS 訪問（如果已設定 SSL）
-const BASE_URL_HTTPS = 'https://167.179.66.184/api';
+const BASE_URL_HTTPS = 'https://167.179.66.184:8443/api';
 
 // 獲取比賽列表
 const matches = await fetch(`${BASE_URL_PROXY}/matches`)
@@ -676,30 +687,30 @@ sudo ufw status
 #### 1. 本地測試
 ```bash
 # 測試 HTTPS API
-curl -k https://localhost/api/users
+curl -k https://localhost:8443/api/users
 
 # 測試 HTTP 重定向
-curl -I http://localhost
+curl -I http://localhost:8080
 # 應該返回 301 重定向到 HTTPS
 ```
 
 #### 2. 外部測試
 ```bash
 # 替換為你的域名或 IP
-curl -k https://yourdomain.com/api/users
-curl -k https://YOUR_PUBLIC_IP/api/users
+curl -k https://yourdomain.com:8443/api/users
+curl -k https://167.179.66.184:8443/api/users
 
 # 測試 Swagger UI
-# 瀏覽器訪問: https://yourdomain.com/swagger
+# 瀏覽器訪問: https://yourdomain.com:8443/swagger
 ```
 
 ### HTTPS 訪問地址
 
 設定完成後，你的 API 將可以通過以下地址訪問：
 
-- **HTTPS API**: `https://yourdomain.com/api/` 或 `https://YOUR_PUBLIC_IP/api/`
-- **HTTPS Swagger**: `https://yourdomain.com/swagger` 或 `https://YOUR_PUBLIC_IP/swagger`
-- **HTTP**: 自動重定向到 HTTPS
+- **HTTPS API**: `https://yourdomain.com:8443/api/` 或 `https://167.179.66.184:8443/api/`
+- **HTTPS Swagger**: `https://yourdomain.com:8443/swagger` 或 `https://167.179.66.184:8443/swagger`
+- **HTTP**: 自動重定向到 HTTPS (`http://167.179.66.184:8080` → `https://167.179.66.184:8443`)
 
 ### 故障排除
 
