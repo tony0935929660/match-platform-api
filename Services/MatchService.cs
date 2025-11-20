@@ -226,8 +226,8 @@ public class MatchService : IMatchService
                     m.Id,
                     m.Court,           // 1. 場地
                     m.Address,         // 2. 地址
-                    host?.User?.Name ?? "Unknown", // 3. 揪團人名字
-                    participants.Select(p => p.User?.Name ?? "Unknown").ToList(), // 4. 參與者名字列表
+                    host?.User?.Name ?? host?.User?.LineName ?? "Unknown", // 3. 揪團人名字
+                    participants.Select(p => p.User?.Name ?? p.User?.LineName ?? "Unknown").ToList(), // 4. 參與者名字列表
                     m.MaxGrade,       // 5. 最高等級
                     m.MinGrade,       // 6. 最低等級
                     m.Price,          // 7. 費用
@@ -490,7 +490,7 @@ public class MatchService : IMatchService
             return participants.Select(p => new ParticipantResponse(
                 p.Id,
                 p.UserId,
-                p.User.Name ?? "",
+                p.User.Name ?? p.User.LineName ?? "",  // 優先使用自定義名稱，否則使用 LINE 名稱
                 p.User.Phone,
                 p.Role,
                 p.CreatedAt

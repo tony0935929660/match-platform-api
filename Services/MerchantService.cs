@@ -105,7 +105,7 @@ public class MerchantService : IMerchantService
             ReviewNote = merchant.ReviewNote,
             CreatedAt = merchant.CreatedAt,
             UpdatedAt = merchant.UpdatedAt,
-            UserName = merchant.User?.Name,
+            UserName = merchant.User?.Name ?? merchant.User?.LineName,  // 優先使用自定義名稱，否則使用 LINE 名稱
             UserEmail = merchant.User?.Email
         };
     }

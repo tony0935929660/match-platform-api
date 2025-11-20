@@ -37,7 +37,8 @@ public class UserService : IUserService
             return new UserResponse(
                 user.Id,
                 user.LineId,
-                user.Name,
+                user.LineName,  // LINE 顯示名稱
+                user.Name,      // 用戶自定義名稱
                 user.Phone,
                 user.Email,
                 user.IsAdmin,
@@ -79,7 +80,8 @@ public class UserService : IUserService
             return new UserResponse(
                 user.Id,
                 user.LineId,
-                user.Name,
+                user.LineName,  // LINE 顯示名稱
+                user.Name,      // 用戶自定義名稱
                 user.Phone,
                 user.Email,
                 user.IsAdmin,
@@ -124,7 +126,8 @@ public class UserService : IUserService
             return new UserResponse(
                 user.Id,
                 user.LineId,
-                user.Name,
+                user.LineName,  // LINE 顯示名稱
+                user.Name,      // 用戶自定義名稱
                 user.Phone,
                 user.Email,
                 user.IsAdmin,
@@ -150,7 +153,8 @@ public class UserService : IUserService
             return users.Select(user => new UserResponse(
                 user.Id,
                 user.LineId,
-                user.Name,
+                user.LineName,  // LINE 顯示名稱
+                user.Name,      // 用戶自定義名稱
                 user.Phone,
                 user.Email,
                 user.IsAdmin,

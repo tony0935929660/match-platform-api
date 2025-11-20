@@ -18,7 +18,8 @@ public record UpdateUserAdminRequest(
 public record UserResponse(
     int Id,
     string LineId,
-    string? Name,
+    string? LineName,  // LINE 顯示名稱
+    string? Name,      // 用戶自定義名稱
     string? Phone,
     string? Email,
     bool IsAdmin,

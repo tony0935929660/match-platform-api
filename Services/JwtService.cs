@@ -36,7 +36,7 @@ public class JwtService : IJwtService
             new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
             new Claim("line_id", user.LineId),
-            new Claim(ClaimTypes.Name, user.Name ?? "")
+            new Claim(ClaimTypes.Name, user.Name ?? user.LineName ?? "")  // 優先使用自定義名稱，否則使用 LINE 名稱
         };
 
         var token = new JwtSecurityToken(

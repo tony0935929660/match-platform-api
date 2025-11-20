@@ -50,7 +50,8 @@ public class AuthService : IAuthService
                 user = new User
                 {
                     LineId = lineProfile.UserId,
-                    Name = lineProfile.DisplayName,
+                    LineName = lineProfile.DisplayName,  // LINE 顯示名稱
+                    Name = lineProfile.DisplayName,      // 初始設定為 LINE 顯示名稱，用戶可後續修改
                     CreatedAt = DateTime.UtcNow,
                     UpdatedAt = DateTime.UtcNow
                 };

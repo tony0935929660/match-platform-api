@@ -12,7 +12,10 @@ public class User
     public string LineId { get; set; } = string.Empty;
 
     [StringLength(100)]
-    public string? Name { get; set; }
+    public string? LineName { get; set; }  // LINE 顯示名稱
+
+    [StringLength(100)]
+    public string? Name { get; set; }      // 用戶自定義名稱
 
     [StringLength(20)]
     [Phone]
