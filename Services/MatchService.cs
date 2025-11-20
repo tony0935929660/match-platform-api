@@ -360,6 +360,12 @@ public class MatchService : IMatchService
     {
         try
         {
+            var user = await _context.Users.FindAsync(userId);
+            if (user == null || user.Phone == null)
+            {
+                return new JoinMatchResponse(false, "用戶不存在或未填寫電話號碼，無法加入媒合活動", Role.Participant, 0, 0);
+            }
+
             var match = await _context.Matches.FindAsync(matchId);
             if (match == null)
             {
