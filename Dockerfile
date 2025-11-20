@@ -25,7 +25,10 @@ WORKDIR /app
 RUN dotnet tool install --global dotnet-ef --version 9.0.10
 ENV PATH="$PATH:/root/.dotnet/tools"
 
-# 複製發佈的應用程式
-COPY --from=publish /app/publish .
+# 複製項目文件（用於 EF Tools）
+COPY --from=build /src .
 
-ENTRYPOINT ["dotnet", "MatchPlatformApi.dll"]
+# 複製發佈的應用程式到執行目錄
+COPY --from=publish /app/publish ./bin
+
+ENTRYPOINT ["dotnet", "bin/MatchPlatformApi.dll"]
