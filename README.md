@@ -50,43 +50,37 @@
    dotnet run
    ```
 
-### 訪問Swagger文檔
+### API 文檔
 
-應用程式啟動後，訪問以下URL查看API文檔：
+- **完整 API 文檔**: [API_DOCUMENTATION.md](./API_DOCUMENTATION.md)
+- **Swagger 介面** (開發環境): [http://localhost:5115/swagger](http://localhost:5115/swagger)
+- **Swagger 介面** (生產環境): [https://your-domain.com/api-docs](https://your-domain.com/api-docs)
 
-- **開發環境**: [http://localhost:5115/swagger](http://localhost:5115/swagger)
-- **生產環境**: [https://your-domain.com/api-docs](https://your-domain.com/api-docs)
+## 主要功能
 
-## API端點
+### 🔐 認證系統
+- LINE 第三方登入
+- JWT Token 認證
+- 自動用戶註冊
 
-### 認證相關
+### 👤 用戶管理  
+- 用戶個人檔案管理
+- 管理員功能
+- 用戶權限控制
 
-| 方法 | 端點 | 描述 | 授權 |
-|------|------|------|------|
-| POST | `/api/auth/line-login` | LINE第三方登入 | ❌ |
-| GET | `/api/auth/me` | 獲取當前用戶資料 | ✅ |
-| GET | `/api/auth/validate` | 驗證Token有效性 | ✅ |
+### 🎯 揪團系統
+- 建立/更新/刪除揪團
+- 參加/離開揪團
+- 揪團列表與搜尋
+- 參與者管理
 
-### 使用範例
-
-#### LINE登入
-
-```bash
-curl -X POST "http://localhost:5115/api/auth/line-login" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "accessToken": "your_line_access_token"
-  }'
-```
-
-#### 獲取用戶資料
-
-```bash
-curl -X GET "http://localhost:5115/api/auth/me" \
-  -H "Authorization: Bearer your_jwt_token"
-```
+### 🏪 商家管理
+- 商家申請與審核
+- 商家狀態管理
 
 ## 數據模型
+
+詳細的 API 端點、請求/響應格式請參考 [API_DOCUMENTATION.md](./API_DOCUMENTATION.md)。
 
 ### User (用戶)
 ```csharp
@@ -94,16 +88,17 @@ public class User
 {
     public int Id { get; set; }
     public string LineId { get; set; }      // LINE用戶ID
-    public string Nickname { get; set; }    // 暱稱
-    public string? Name { get; set; }       // 真實姓名
+    public string? LineName { get; set; }   // LINE顯示名稱
+    public string? Name { get; set; }       // 用戶自定義名稱
     public string? Phone { get; set; }      // 電話
     public string? Email { get; set; }      // 電子郵件
+    public bool IsAdmin { get; set; }       // 管理員權限
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 }
 ```
 
-### Match (媒合活動)
+### Match (揪團活動)
 ```csharp
 public class Match
 {
@@ -111,9 +106,13 @@ public class Match
     public string Court { get; set; }           // 場地
     public Area Area { get; set; }              // 區域(枚舉)
     public string Address { get; set; }         // 地址
-    public DateTime DateTime { get; set; }      // 媒合活動時間
-    public decimal Price { get; set; }          // 總價格
-    public decimal PricePerPeople { get; set; } // 每人價格
+    public DateTime DateTime { get; set; }      // 開始時間
+    public DateTime EndDateTime { get; set; }   // 結束時間
+    public int Price { get; set; }              // 費用
+    public TimeUnit Unit { get; set; }          // 時間單位
+    public int RequiredPeople { get; set; }     // 需要人數
+    public float? MaxGrade { get; set; }        // 最高等級限制
+    public float? MinGrade { get; set; }        // 最低等級限制
     public string? Remark { get; set; }         // 備註
 }
 ```
@@ -123,12 +122,25 @@ public class Match
 public class Participant
 {
     public int Id { get; set; }
-    public int MatchId { get; set; }    // 媒合活動ID
+    public int MatchId { get; set; }    // 揪團活動ID
     public int UserId { get; set; }     // 用戶ID
     public Role Role { get; set; }      // 角色(枚舉)
 }
 ```
 
+### Merchant (商家)
+```csharp
+public class Merchant
+{
+    public int Id { get; set; }
+    public int UserId { get; set; }             // 用戶ID
+    public string BusinessName { get; set; }    // 商家名稱
+    public string ContactPhone { get; set; }    // 聯絡電話
+    public string BusinessAddress { get; set; } // 商家地址
+    public string? Description { get; set; }    // 描述
+    public MerchantStatus Status { get; set; }  // 審核狀態
+}
+```
 ## 枚舉類型
 
 ### Area (區域)
@@ -143,6 +155,16 @@ public class Participant
 - Host (主辦人)
 - Participant (參與者)
 - Alternative (候補)
+
+### TimeUnit (時間單位)
+- 次
+- 小時  
+- 天
+
+### MerchantStatus (商家狀態)
+- Pending (待審核)
+- Approved (已通過)
+- Rejected (已拒絕)
 
 ## 設定說明
 
