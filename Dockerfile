@@ -1,4 +1,4 @@
-# .NET API Dockerfile
+# .NET API Dockerfile with SDK for EF Tools
 FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS base
 WORKDIR /app
 EXPOSE 8080
@@ -17,7 +17,15 @@ FROM build AS publish
 ARG BUILD_CONFIGURATION=Release
 RUN dotnet publish "./MatchPlatformApi.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
 
-FROM base AS final
+# 使用 SDK 作為最終階段，這樣就包含了所有開發工具
+FROM mcr.microsoft.com/dotnet/sdk:9.0 AS final
 WORKDIR /app
+
+# 安裝 EF Tools
+RUN dotnet tool install --global dotnet-ef --version 9.0.10
+ENV PATH="$PATH:/root/.dotnet/tools"
+
+# 複製發佈的應用程式
 COPY --from=publish /app/publish .
+
 ENTRYPOINT ["dotnet", "MatchPlatformApi.dll"]
