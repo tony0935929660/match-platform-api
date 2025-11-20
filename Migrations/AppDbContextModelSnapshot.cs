@@ -49,6 +49,9 @@ namespace MatchPlatformApi.Migrations
                     b.Property<DateTime>("DateTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime>("EndDateTime")
+                        .HasColumnType("datetime2");
+
                     b.Property<float?>("MaxGrade")
                         .HasColumnType("real");
 

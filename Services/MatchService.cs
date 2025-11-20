@@ -50,6 +50,7 @@ public class MatchService : IMatchService
                 Area = request.Area,
                 Address = request.Address,
                 DateTime = request.DateTime,
+                EndDateTime = request.EndDateTime,
                 Price = request.Price,
                 Unit = request.Unit,
                 RequiredPeople = request.RequiredPeople,
@@ -83,6 +84,7 @@ public class MatchService : IMatchService
                 match.Area,
                 match.Address,
                 match.DateTime,
+                match.EndDateTime,
                 match.Price,
                 match.Unit,
                 match.RequiredPeople,
@@ -127,6 +129,7 @@ public class MatchService : IMatchService
                 match.Area,
                 match.Address,
                 match.DateTime,
+                match.EndDateTime,
                 match.Price,
                 match.Unit,
                 match.RequiredPeople,
@@ -232,10 +235,11 @@ public class MatchService : IMatchService
                     m.MinGrade,       // 6. 最低等級
                     m.Price,          // 7. 費用
                     m.Unit,           // 8. 時間單位
-                    m.DateTime,       // 9. 日期
-                    m.Remark,         // 10. 備註
-                    m.RequiredPeople, // 11. 需要人數
-                    userRole          // 12. 當前用戶在此牌局的角色
+                    m.DateTime,       // 9. 開始時間
+                    m.EndDateTime,    // 10. 結束時間
+                    m.Remark,         // 11. 備註
+                    m.RequiredPeople, // 12. 需要人數
+                    userRole          // 13. 當前用戶在此牌局的角色
                 );
             });
         }
@@ -270,6 +274,9 @@ public class MatchService : IMatchService
             if (request.DateTime.HasValue)
                 match.DateTime = request.DateTime.Value;
             
+            if (request.EndDateTime.HasValue)
+                match.EndDateTime = request.EndDateTime.Value;
+            
             if (request.Price.HasValue)
                 match.Price = request.Price.Value;
             
@@ -300,6 +307,7 @@ public class MatchService : IMatchService
                 match.Area,
                 match.Address,
                 match.DateTime,
+                match.EndDateTime,
                 match.Price,
                 match.Unit,
                 match.RequiredPeople,

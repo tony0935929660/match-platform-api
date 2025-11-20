@@ -24,6 +24,9 @@ public class Match
     public DateTime DateTime { get; set; }
 
     [Required]
+    public DateTime EndDateTime { get; set; }
+
+    [Required]
     public int Price { get; set; }
 
     [Required]

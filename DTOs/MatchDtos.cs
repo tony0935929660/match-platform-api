@@ -9,6 +9,7 @@ public record CreateMatchRequest(
     [Required] Area Area,
     [Required][StringLength(255)] string Address,
     [Required] DateTime DateTime,
+    [Required] DateTime EndDateTime,
     [Required][Range(0, int.MaxValue)] int Price,
     [Required] TimeUnit Unit,
     [Required][Range(1, 100)] int RequiredPeople,
@@ -22,6 +23,7 @@ public record UpdateMatchRequest(
     Area? Area,
     [StringLength(255)] string? Address,
     DateTime? DateTime,
+    DateTime? EndDateTime,
     [Range(0, int.MaxValue)] int? Price,
     TimeUnit? Unit,
     [Range(1, 100)] int? RequiredPeople,
@@ -36,6 +38,7 @@ public record MatchResponse(
     Area Area,
     string Address,
     DateTime DateTime,
+    DateTime EndDateTime,
     int Price,
     TimeUnit Unit,
     int RequiredPeople,
@@ -57,10 +60,11 @@ public record MatchListResponse(
     float? MinGrade,       // 6. 最低等級
     int Price,             // 7. 費用
     TimeUnit Unit,         // 8. 時間單位
-    DateTime DateTime,     // 9. 日期
-    string? Remark,        // 10. 備註
-    int RequiredPeople,    // 11. 需要人數
-    Role? UserRole = null  // 12. 當前用戶在此牌局的角色
+    DateTime DateTime,     // 9. 開始時間
+    DateTime EndDateTime,  // 10. 結束時間
+    string? Remark,        // 11. 備註
+    int RequiredPeople,    // 12. 需要人數
+    Role? UserRole = null  // 13. 當前用戶在此牌局的角色
 );
 
 public record ParticipantResponse(
