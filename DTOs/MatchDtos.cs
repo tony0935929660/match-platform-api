@@ -12,7 +12,7 @@ public record CreateMatchRequest(
     [Required] DateTime EndDateTime,
     [Required][Range(0, int.MaxValue)] int Price,
     [Required] TimeUnit Unit,
-    [Required][Range(1, 100)] int RequiredPeople,
+    [Range(1, 100)] int? RequiredPeople = null,
     [Range(1.0, float.MaxValue)] float? MaxGrade = null,
     [Range(1.0, float.MaxValue)] float? MinGrade = null,
     [StringLength(500)] string? Remark = null
@@ -41,7 +41,7 @@ public record MatchResponse(
     DateTime EndDateTime,
     int Price,
     TimeUnit Unit,
-    int RequiredPeople,
+    int? RequiredPeople,
     float? MaxGrade,
     float? MinGrade,
     string? Remark,
@@ -63,7 +63,7 @@ public record MatchListResponse(
     DateTime DateTime,     // 9. 開始時間
     DateTime EndDateTime,  // 10. 結束時間
     string? Remark,        // 11. 備註
-    int RequiredPeople,    // 12. 需要人數
+    int? RequiredPeople,    // 12. 需要人數
     Role? UserRole = null  // 13. 當前用戶在此牌局的角色
 );
 
@@ -81,5 +81,5 @@ public record JoinMatchResponse(
     string Message,
     Role Role,
     int CurrentParticipants,
-    int RequiredPeople
+    int? RequiredPeople
 );

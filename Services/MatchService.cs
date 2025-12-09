@@ -404,7 +404,7 @@ public class MatchService : IMatchService
             Role assignedRole = Role.Participant;
             string message = "成功加入媒合活動";
 
-            if (currentParticipants >= match.RequiredPeople)
+            if (match.RequiredPeople.HasValue && currentParticipants >= match.RequiredPeople.Value)
             {
                 assignedRole = Role.Alternative;
                 message = "活動已滿額，您已加入候補名單";

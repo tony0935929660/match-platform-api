@@ -32,9 +32,8 @@ public class Match
     [Required]
     public TimeUnit Unit { get; set; } = TimeUnit.Once;
 
-    [Required]
     [Range(1, 100)]
-    public int RequiredPeople { get; set; }
+    public int? RequiredPeople { get; set; }
 
     [Range(1.0, float.MaxValue)]
     public float? MaxGrade { get; set; }
