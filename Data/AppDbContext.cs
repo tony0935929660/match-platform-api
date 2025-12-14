@@ -13,6 +13,8 @@ public class AppDbContext : DbContext
     public DbSet<Match> Matches { get; set; }
     public DbSet<Participant> Participants { get; set; }
     public DbSet<Merchant> Merchants { get; set; }
+    public DbSet<Group> Groups { get; set; }
+    public DbSet<ScoreRecord> ScoreRecords { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -22,6 +24,7 @@ public class AppDbContext : DbContext
         {
             entity.HasKey(e => e.Id);
             entity.Property(e => e.LineId).IsRequired().HasMaxLength(50);
+            entity.Property(e => e.LineName).HasMaxLength(100);
             entity.Property(e => e.Name).HasMaxLength(100);
             entity.Property(e => e.Phone).HasMaxLength(20);
             entity.Property(e => e.Email).HasMaxLength(255);
@@ -31,15 +34,20 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<Match>(entity =>
         {
             entity.HasKey(e => e.Id);
+            entity.Property(e => e.Name).IsRequired().HasMaxLength(100);
             entity.Property(e => e.Court).IsRequired().HasMaxLength(100);
             entity.Property(e => e.Area).IsRequired().HasConversion<int>();
             entity.Property(e => e.Address).IsRequired().HasMaxLength(255);
             entity.Property(e => e.DateTime).IsRequired();
+            entity.Property(e => e.EndDateTime).IsRequired();
             entity.Property(e => e.Price).IsRequired();
-            entity.Property(e => e.RequiredPeople).IsRequired();
+            entity.Property(e => e.Unit).IsRequired().HasConversion<int>();
+            entity.Property(e => e.RequiredPeople);
             entity.Property(e => e.MaxGrade);
             entity.Property(e => e.MinGrade);
             entity.Property(e => e.Remark).HasMaxLength(500);
+            entity.Property(e => e.GuestPlayerJoinBeforeStartMinutes);
+            entity.Property(e => e.IsScoreRecordEnabled).IsRequired();
         });
 
         modelBuilder.Entity<Participant>(entity =>
@@ -70,6 +78,8 @@ public class AppDbContext : DbContext
             entity.Property(e => e.Address).IsRequired().HasMaxLength(500);
             entity.Property(e => e.Phone).IsRequired().HasMaxLength(20);
             entity.Property(e => e.StoreImage).HasMaxLength(255);
+            entity.Property(e => e.Status).IsRequired().HasConversion<int>();
+            entity.Property(e => e.ReviewNote).HasMaxLength(500);
 
             // 建立一對一關係：一個用戶只能有一個商家檔案
             entity.HasOne(e => e.User)
@@ -80,6 +90,41 @@ public class AppDbContext : DbContext
             entity.HasIndex(e => e.UserId).IsUnique();
         });
 
+        // 新增 ScoreRecord 設定
+        modelBuilder.Entity<ScoreRecord>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.MatchId).IsRequired();
+            entity.Property(e => e.GameDate).IsRequired();
+            entity.Property(e => e.TeamAName).IsRequired().HasMaxLength(100);
+            entity.Property(e => e.TeamBName).IsRequired().HasMaxLength(100);
+            entity.Property(e => e.TeamAScore).IsRequired();
+            entity.Property(e => e.TeamBScore).IsRequired();
+
+            entity.HasOne(e => e.Match)
+                .WithMany(m => m.ScoreRecords)
+                .HasForeignKey(e => e.MatchId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // 可選：加入索引以提升查詢效能
+            entity.HasIndex(e => e.MatchId);
+            entity.HasIndex(e => e.GameDate);
+        });
+
+        modelBuilder.Entity<Group>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Name).IsRequired().HasMaxLength(100);
+            entity.Property(e => e.Sport).IsRequired().HasConversion<int>();
+            entity.Property(e => e.Description).HasMaxLength(1000);
+            entity.Property(e => e.Court).HasMaxLength(100);
+            entity.Property(e => e.Address).HasMaxLength(255);
+            entity.Property(e => e.Phone).HasMaxLength(20);
+            entity.Property(e => e.Email).HasMaxLength(100);
+            entity.Property(e => e.WebsiteUrl).HasMaxLength(500);
+        });
+
+        // 統一設定所有 DateTime 欄位為 datetime2
         var dateTimeProperties = modelBuilder.Model.GetEntityTypes()
             .SelectMany(t => t.GetProperties())
             .Where(p => p.ClrType == typeof(DateTime) || p.ClrType == typeof(DateTime?));
@@ -105,7 +150,12 @@ public class AppDbContext : DbContext
     private void UpdateTimestamps()
     {
         var entries = ChangeTracker.Entries()
-            .Where(e => e.Entity is User || e.Entity is Match || e.Entity is Participant || e.Entity is Merchant)
+            .Where(e => e.Entity is User
+                     || e.Entity is Match
+                     || e.Entity is Participant
+                     || e.Entity is Merchant
+                     || e.Entity is Group
+                     || e.Entity is ScoreRecord)  // 新增這行
             .Where(e => e.State == EntityState.Added || e.State == EntityState.Modified);
 
         foreach (var entry in entries)

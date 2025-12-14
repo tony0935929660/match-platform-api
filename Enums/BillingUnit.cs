@@ -1,22 +1,27 @@
 namespace MatchPlatformApi.Enums;
 
 /// <summary>
-/// 時間單位枚舉
+/// 計費單位枚舉
 /// </summary>
-public enum TimeUnit
+public enum BillingUnit
 {
     /// <summary>
-    /// 一次性 (單次活動)
+    /// 每人 (單次活動)
     /// </summary>
-    Once = 1,
+    PerPerson = 1,
+
+    /// <summary>
+    /// 總額 (單次活動)
+    /// </summary>
+    Total = 2,
 
     /// <summary>
     /// 每分鐘 (按分鐘計費)
     /// </summary>
-    PerMinute = 2,
+    PerMinute = 3,
 
     /// <summary>
     /// 每小時 (按小時計費)
     /// </summary>
-    PerHour = 3
+    PerHour = 4
 }
