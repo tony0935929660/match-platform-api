@@ -22,6 +22,57 @@ namespace MatchPlatformApi.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("MatchPlatformApi.Models.Group", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("Court")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("Sport")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("WebsiteUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Groups");
+                });
+
             modelBuilder.Entity("MatchPlatformApi.Models.Match", b =>
                 {
                     b.Property<int>("Id")
@@ -52,11 +103,22 @@ namespace MatchPlatformApi.Migrations
                     b.Property<DateTime>("EndDateTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("GuestPlayerJoinBeforeStartMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsScoreRecordEnabled")
+                        .HasColumnType("bit");
+
                     b.Property<float?>("MaxGrade")
                         .HasColumnType("real");
 
                     b.Property<float?>("MinGrade")
                         .HasColumnType("real");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<int>("Price")
                         .HasColumnType("int");
@@ -65,7 +127,7 @@ namespace MatchPlatformApi.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
-                    b.Property<int>("RequiredPeople")
+                    b.Property<int?>("RequiredPeople")
                         .HasColumnType("int");
 
                     b.Property<int>("Unit")
@@ -163,6 +225,51 @@ namespace MatchPlatformApi.Migrations
                     b.ToTable("Participants");
                 });
 
+            modelBuilder.Entity("MatchPlatformApi.Models.ScoreRecord", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("GameDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("MatchId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TeamAName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("TeamAScore")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TeamBName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("TeamBScore")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GameDate");
+
+                    b.HasIndex("MatchId");
+
+                    b.ToTable("ScoreRecords");
+                });
+
             modelBuilder.Entity("MatchPlatformApi.Models.User", b =>
                 {
                     b.Property<int>("Id")
@@ -239,9 +346,22 @@ namespace MatchPlatformApi.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("MatchPlatformApi.Models.ScoreRecord", b =>
+                {
+                    b.HasOne("MatchPlatformApi.Models.Match", "Match")
+                        .WithMany("ScoreRecords")
+                        .HasForeignKey("MatchId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Match");
+                });
+
             modelBuilder.Entity("MatchPlatformApi.Models.Match", b =>
                 {
                     b.Navigation("Participants");
+
+                    b.Navigation("ScoreRecords");
                 });
 #pragma warning restore 612, 618
         }

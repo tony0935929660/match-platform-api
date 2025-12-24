@@ -5,13 +5,14 @@ using MatchPlatformApi.Enums;
 namespace MatchPlatformApi.DTOs;
 
 public record CreateMatchRequest(
+    [Required][StringLength(100)] string Name,
     [Required][StringLength(100)] string Court,
     [Required] Area Area,
     [Required][StringLength(255)] string Address,
     [Required] DateTime DateTime,
     [Required] DateTime EndDateTime,
     [Required][Range(0, int.MaxValue)] int Price,
-    [Required] TimeUnit Unit,
+    [Required] BillingUnit Unit,
     [Range(1, 100)] int? RequiredPeople = null,
     [Range(1.0, float.MaxValue)] float? MaxGrade = null,
     [Range(1.0, float.MaxValue)] float? MinGrade = null,
@@ -25,7 +26,7 @@ public record UpdateMatchRequest(
     DateTime? DateTime,
     DateTime? EndDateTime,
     [Range(0, int.MaxValue)] int? Price,
-    TimeUnit? Unit,
+    BillingUnit? Unit,
     [Range(1, 100)] int? RequiredPeople,
     [Range(1.0, float.MaxValue)] float? MaxGrade,
     [Range(1.0, float.MaxValue)] float? MinGrade,
@@ -40,7 +41,7 @@ public record MatchResponse(
     DateTime DateTime,
     DateTime EndDateTime,
     int Price,
-    TimeUnit Unit,
+    BillingUnit Unit,
     int? RequiredPeople,
     float? MaxGrade,
     float? MinGrade,
@@ -59,7 +60,7 @@ public record MatchListResponse(
     float? MaxGrade,       // 5. 最高等級
     float? MinGrade,       // 6. 最低等級
     int Price,             // 7. 費用
-    TimeUnit Unit,         // 8. 時間單位
+    BillingUnit Unit,      // 8. 時間單位
     DateTime DateTime,     // 9. 開始時間
     DateTime EndDateTime,  // 10. 結束時間
     string? Remark,        // 11. 備註

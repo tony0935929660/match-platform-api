@@ -46,6 +46,7 @@ public class MatchService : IMatchService
 
             var match = new Match
             {
+                Name = request.Name,
                 Court = request.Court,
                 Area = request.Area,
                 Address = request.Address,
