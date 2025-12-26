@@ -10,6 +10,9 @@ using MatchPlatformApi.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// 明確設定監聽的 URLs
+builder.WebHost.UseUrls("http://0.0.0.0:8080");
+
 builder.Services.AddControllers();
 
 builder.Services.AddEndpointsApiExplorer();
@@ -127,16 +130,17 @@ builder.Services.AddCors(options =>
               .AllowAnyHeader();
     });
     
-    // 更嚴格的 CORS 策略（如果需要 credentials）
+    // 更嚴格的 CORS 策略
     options.AddPolicy("AllowSpecific", policy =>
     {
         policy.WithOrigins(
-                "https://167.179.66.184",      // HTTPS
-                "http://167.179.66.184",       // HTTP
-                "https://167.179.66.184:8443", // HTTPS Nginx 代理
-                "http://167.179.66.184:8080",  // HTTP Nginx 代理
-                "http://167.179.66.184:8888",  // 前端應用 HTTP
-                "https://167.179.66.184:8888"  // 前端應用 HTTPS
+                "https://167.179.66.184",
+                "http://167.179.66.184",
+                "https://167.179.66.184:8443",
+                "http://167.179.66.184:8080",
+                "http://167.179.66.184:8888",
+                "https://167.179.66.184:8888",
+                "https://matchplatform-api.wittyriver-76108492.eastasia.azurecontainerapps.io" // 加入 Azure URL
               )
               .AllowAnyMethod()
               .AllowAnyHeader()
@@ -146,32 +150,23 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-// CORS 必須在其他 middleware 之前
-app.UseCors("AllowAll");
-
-// 在生產環境也啟用 Swagger（透過 Nginx 控制訪問）
-app.UseSwagger();
-app.UseSwaggerUI(c =>
+// 測試環境啟用 Swagger,正式環境也可選擇性啟用
+if (app.Environment.IsDevelopment() || app.Environment.IsStaging() || app.Environment.IsProduction())
 {
-    c.SwaggerEndpoint("/swagger/v1/swagger.json", "Match Platform API v1");
-    c.DocumentTitle = "Match Platform API Documentation";
-});
-
-// 在代理後面運行時的 HTTPS 支援
-app.UseForwardedHeaders(new ForwardedHeadersOptions
-{
-    ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor 
-                     | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto
-});
-
-if (!app.Environment.IsDevelopment())
-{
-    app.UseHttpsRedirection();
+    app.UseSwagger();
+    app.UseSwaggerUI(c =>
+    {
+        c.SwaggerEndpoint("/swagger/v1/swagger.json", "Match Platform API v1");
+        c.RoutePrefix = "swagger"; // 在生產環境使用 /swagger 路徑
+    });
 }
+
+// 移除或註解這行，因為 Container Apps 已經處理 HTTPS
+// app.UseHttpsRedirection();
+
+app.UseCors("AllowAll"); // 記得加上 CORS middleware
 
 app.UseAuthentication();
 app.UseAuthorization();
-
 app.MapControllers();
-
 app.Run();
