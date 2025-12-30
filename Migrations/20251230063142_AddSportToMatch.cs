@@ -15,7 +15,7 @@ namespace MatchPlatformApi.Migrations
                 table: "Matches",
                 type: "int",
                 nullable: false,
-                defaultValue: 0);
+                defaultValue: 1);
         }
 
         /// <inheritdoc />
