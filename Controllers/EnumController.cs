@@ -52,6 +52,37 @@ public class EnumController : ControllerBase
     }
 
     /// <summary>
+    /// 取得所有地區（縣市）
+    /// </summary>
+    /// <returns>地區列表</returns>
+    [HttpGet("areas")]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    public IActionResult GetAreas()
+    {
+        try
+        {
+            var areas = Enum.GetValues<Area>()
+                .Select(area => new AreaInfoResponse(
+                    Value: (int)area,
+                    Name: area.ToString(),
+                    DisplayName: GetEnumDescription(area) ?? area.ToString()
+                ))
+                .ToList();
+
+            return Ok(new
+            {
+                success = true,
+                data = areas
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error getting areas enum");
+            return StatusCode(500, new { message = "取得地區資訊時發生錯誤" });
+        }
+    }
+
+    /// <summary>
     /// 取得 Enum 的 Description
     /// </summary>
     private static string? GetEnumDescription(Enum value)

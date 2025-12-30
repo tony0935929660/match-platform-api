@@ -9,3 +9,12 @@ public record SportInfoResponse(
     string DisplayName,
     float[] ValidGrades
 );
+
+/// <summary>
+/// 地區資訊回應
+/// </summary>
+public record AreaInfoResponse(
+    int Value,
+    string Name,
+    string DisplayName
+);
