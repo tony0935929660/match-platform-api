@@ -8,6 +8,7 @@ public record CreateMatchRequest(
     [Required][StringLength(100)] string Name,
     [Required][StringLength(100)] string Court,
     [Required] Area Area,
+    [Required] Sport Sport,
     [Required][StringLength(255)] string Address,
     [Required] DateTime DateTime,
     [Required] DateTime EndDateTime,
@@ -22,6 +23,7 @@ public record CreateMatchRequest(
 public record UpdateMatchRequest(
     [StringLength(100)] string? Court,
     Area? Area,
+    Sport? Sport,
     [StringLength(255)] string? Address,
     DateTime? DateTime,
     DateTime? EndDateTime,
@@ -37,6 +39,7 @@ public record MatchResponse(
     int Id,
     string Court,
     Area Area,
+    Sport Sport,
     string Address,
     DateTime DateTime,
     DateTime EndDateTime,
@@ -54,18 +57,20 @@ public record MatchResponse(
 public record MatchListResponse(
     int Id,
     string Court,           // 1. 場地
-    string Address,         // 2. 地址
-    string Host,           // 3. 揪團人名字 (role=host)
-    List<string> Participants, // 4. 參與者名字列表 (role=participant)
-    float? MaxGrade,       // 5. 最高等級
-    float? MinGrade,       // 6. 最低等級
-    int Price,             // 7. 費用
-    BillingUnit Unit,      // 8. 時間單位
-    DateTime DateTime,     // 9. 開始時間
-    DateTime EndDateTime,  // 10. 結束時間
-    string? Remark,        // 11. 備註
-    int? RequiredPeople,    // 12. 需要人數
-    Role? UserRole = null  // 13. 當前用戶在此牌局的角色
+    Area Area,              // 2. 地區
+    Sport Sport,            // 3. 運動類型
+    string Address,         // 4. 地址
+    string Host,           // 5. 揪團人名字 (role=host)
+    List<string> Participants, // 6. 參與者名字列表 (role=participant)
+    float? MaxGrade,       // 7. 最高等級
+    float? MinGrade,       // 8. 最低等級
+    int Price,             // 9. 費用
+    BillingUnit Unit,      // 10. 時間單位
+    DateTime DateTime,     // 11. 開始時間
+    DateTime EndDateTime,  // 12. 結束時間
+    string? Remark,        // 13. 備註
+    int? RequiredPeople,    // 14. 需要人數
+    Role? UserRole = null  // 15. 當前用戶在此牌局的角色
 );
 
 public record ParticipantResponse(

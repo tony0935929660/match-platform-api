@@ -130,6 +130,9 @@ namespace MatchPlatformApi.Migrations
                     b.Property<int?>("RequiredPeople")
                         .HasColumnType("int");
 
+                    b.Property<int>("Sport")
+                        .HasColumnType("int");
+
                     b.Property<int>("Unit")
                         .HasColumnType("int");
 

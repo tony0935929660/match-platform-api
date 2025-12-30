@@ -9,55 +9,58 @@ public class Match
     [Key]
     public int Id { get; set; }
 
-    [Required(ErrorMessage = "¤ñÁÉ¦WºÙ¬°¥²¶ñ")]
-    [StringLength(100, ErrorMessage = "¤ñÁÉ¦WºÙªø«×¤£¥i¶W¹L 100 ¦r¤¸")]
+    [Required(ErrorMessage = "ï¿½ï¿½ï¿½É¦Wï¿½Ù¬ï¿½ï¿½ï¿½ï¿½ï¿½")]
+    [StringLength(100, ErrorMessage = "ï¿½ï¿½ï¿½É¦Wï¿½Ùªï¿½ï¿½×¤ï¿½ï¿½iï¿½Wï¿½L 100 ï¿½rï¿½ï¿½")]
     public required string Name { get; set; }
 
-    [Required(ErrorMessage = "°Ï°ì¬°¥²¶ñ")]
+    [Required(ErrorMessage = "ï¿½Ï°ì¬°ï¿½ï¿½ï¿½ï¿½")]
     public required Area Area { get; set; }
 
-    [Required(ErrorMessage = "³õ¦a¦WºÙ¬°¥²¶ñ")]
-    [StringLength(100, ErrorMessage = "³õ¦a¦WºÙªø«×¤£¥i¶W¹L 100 ¦r¤¸")]
+    [Required(ErrorMessage = "é‹å‹•é¡å‹å¿…å¡«")]
+    public required Sport Sport { get; set; }
+
+    [Required(ErrorMessage = "ï¿½ï¿½ï¿½aï¿½Wï¿½Ù¬ï¿½ï¿½ï¿½ï¿½ï¿½")]
+    [StringLength(100, ErrorMessage = "ï¿½ï¿½ï¿½aï¿½Wï¿½Ùªï¿½ï¿½×¤ï¿½ï¿½iï¿½Wï¿½L 100 ï¿½rï¿½ï¿½")]
     public required string Court { get; set; }
 
-    [Required(ErrorMessage = "¦a§}¬°¥²¶ñ")]
-    [StringLength(255, ErrorMessage = "¦a§}ªø«×¤£¥i¶W¹L 255 ¦r¤¸")]
+    [Required(ErrorMessage = "ï¿½aï¿½}ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½")]
+    [StringLength(255, ErrorMessage = "ï¿½aï¿½}ï¿½ï¿½ï¿½×¤ï¿½ï¿½iï¿½Wï¿½L 255 ï¿½rï¿½ï¿½")]
     public required string Address { get; set; }
 
-    [Required(ErrorMessage = "¶}©l®É¶¡¬°¥²¶ñ")]
+    [Required(ErrorMessage = "ï¿½}ï¿½lï¿½É¶ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½")]
     public required DateTime DateTime { get; set; }
 
-    [Required(ErrorMessage = "µ²§ô®É¶¡¬°¥²¶ñ")]
+    [Required(ErrorMessage = "ï¿½ï¿½ï¿½ï¿½ï¿½É¶ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½")]
     public required DateTime EndDateTime { get; set; }
 
-    [Required(ErrorMessage = "»ù®æ¬°¥²¶ñ")]
-    [Range(0, int.MaxValue, ErrorMessage = "»ù®æ¥²¶·¤j©ó©Îµ¥©ó 0")]
+    [Required(ErrorMessage = "ï¿½ï¿½ï¿½æ¬°ï¿½ï¿½ï¿½ï¿½")]
+    [Range(0, int.MaxValue, ErrorMessage = "ï¿½ï¿½ï¿½æ¥²ï¿½ï¿½ï¿½jï¿½ï¿½Îµï¿½ï¿½ï¿½ 0")]
     public required int Price { get; set; }
 
-    [Required(ErrorMessage = "­p¶O³æ¦ì¬°¥²¶ñ")]
+    [Required(ErrorMessage = "ï¿½pï¿½Oï¿½ï¿½ì¬°ï¿½ï¿½ï¿½ï¿½")]
     public required BillingUnit Unit { get; set; }
 
-    [Range(1, 100, ErrorMessage = "»İ¨D¤H¼Æ¥²¶·¤¶©ó 1 ¨ì 100 ¤§¶¡")]
+    [Range(1, 100, ErrorMessage = "ï¿½İ¨Dï¿½Hï¿½Æ¥ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ 1 ï¿½ï¿½ 100 ï¿½ï¿½ï¿½ï¿½")]
     public int? RequiredPeople { get; set; }
 
-    [Range(1.0, float.MaxValue, ErrorMessage = "³Ì°ªµ¥¯Å¥²¶·¤j©ó©Îµ¥©ó 1.0")]
+    [Range(1.0, float.MaxValue, ErrorMessage = "ï¿½Ì°ï¿½ï¿½ï¿½ï¿½Å¥ï¿½ï¿½ï¿½ï¿½jï¿½ï¿½Îµï¿½ï¿½ï¿½ 1.0")]
     public float? MaxGrade { get; set; }
 
-    [Range(1.0, float.MaxValue, ErrorMessage = "³Ì§Cµ¥¯Å¥²¶·¤j©ó©Îµ¥©ó 1.0")]
+    [Range(1.0, float.MaxValue, ErrorMessage = "ï¿½Ì§Cï¿½ï¿½ï¿½Å¥ï¿½ï¿½ï¿½ï¿½jï¿½ï¿½Îµï¿½ï¿½ï¿½ 1.0")]
     public float? MinGrade { get; set; }
 
-    [StringLength(500, ErrorMessage = "³Æµùªø«×¤£¥i¶W¹L 500 ¦r¤¸")]
+    [StringLength(500, ErrorMessage = "ï¿½Æµï¿½ï¿½ï¿½ï¿½×¤ï¿½ï¿½iï¿½Wï¿½L 500 ï¿½rï¿½ï¿½")]
     public string? Remark { get; set; }
 
-    [Range(0, int.MaxValue, ErrorMessage = "³X«È¥[¤J®É­­¥²¶·¤j©ó©Îµ¥©ó 0 ¤ÀÄÁ")]
+    [Range(0, int.MaxValue, ErrorMessage = "ï¿½Xï¿½È¥[ï¿½Jï¿½É­ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½jï¿½ï¿½Îµï¿½ï¿½ï¿½ 0 ï¿½ï¿½ï¿½ï¿½")]
     public int? GuestPlayerJoinBeforeStartMinutes { get; set; }
 
     public bool? IsScoreRecordEnabled { get; set; }
 
-    [Required(ErrorMessage = "«Ø¥ß®É¶¡¬°¥²¶ñ")]
+    [Required(ErrorMessage = "ï¿½Ø¥ß®É¶ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-    [Required(ErrorMessage = "§ó·s®É¶¡¬°¥²¶ñ")]
+    [Required(ErrorMessage = "ï¿½ï¿½sï¿½É¶ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½")]
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
     public virtual ICollection<Participant> Participants { get; set; } = new List<Participant>();

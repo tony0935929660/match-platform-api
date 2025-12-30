@@ -49,6 +49,7 @@ public class MatchService : IMatchService
                 Name = request.Name,
                 Court = request.Court,
                 Area = request.Area,
+                Sport = request.Sport,
                 Address = request.Address,
                 DateTime = request.DateTime,
                 EndDateTime = request.EndDateTime,
@@ -83,6 +84,7 @@ public class MatchService : IMatchService
                 match.Id,
                 match.Court,
                 match.Area,
+                match.Sport,
                 match.Address,
                 match.DateTime,
                 match.EndDateTime,
@@ -128,6 +130,7 @@ public class MatchService : IMatchService
                 match.Id,
                 match.Court,
                 match.Area,
+                match.Sport,
                 match.Address,
                 match.DateTime,
                 match.EndDateTime,
@@ -229,18 +232,20 @@ public class MatchService : IMatchService
                 return new MatchListResponse(
                     m.Id,
                     m.Court,           // 1. 場地
-                    m.Address,         // 2. 地址
-                    host?.User?.Name ?? host?.User?.LineName ?? "Unknown", // 3. 揪團人名字
-                    participants.Select(p => p.User?.Name ?? p.User?.LineName ?? "Unknown").ToList(), // 4. 參與者名字列表
-                    m.MaxGrade,       // 5. 最高等級
-                    m.MinGrade,       // 6. 最低等級
-                    m.Price,          // 7. 費用
-                    m.Unit,           // 8. 時間單位
-                    m.DateTime,       // 9. 開始時間
-                    m.EndDateTime,    // 10. 結束時間
-                    m.Remark,         // 11. 備註
-                    m.RequiredPeople, // 12. 需要人數
-                    userRole          // 13. 當前用戶在此牌局的角色
+                    m.Area,            // 2. 地區
+                    m.Sport,           // 3. 運動類型
+                    m.Address,         // 4. 地址
+                    host?.User?.Name ?? host?.User?.LineName ?? "Unknown", // 5. 揪團人名字
+                    participants.Select(p => p.User?.Name ?? p.User?.LineName ?? "Unknown").ToList(), // 6. 參與者名字列表
+                    m.MaxGrade,       // 7. 最高等級
+                    m.MinGrade,       // 8. 最低等級
+                    m.Price,          // 9. 費用
+                    m.Unit,           // 10. 時間單位
+                    m.DateTime,       // 11. 開始時間
+                    m.EndDateTime,    // 12. 結束時間
+                    m.Remark,         // 13. 備註
+                    m.RequiredPeople, // 14. 需要人數
+                    userRole          // 15. 當前用戶在此牌局的角色
                 );
             });
         }
@@ -268,6 +273,9 @@ public class MatchService : IMatchService
             
             if (request.Area.HasValue)
                 match.Area = request.Area.Value;
+            
+            if (request.Sport.HasValue)
+                match.Sport = request.Sport.Value;
             
             if (!string.IsNullOrEmpty(request.Address))
                 match.Address = request.Address;
@@ -306,6 +314,7 @@ public class MatchService : IMatchService
                 match.Id,
                 match.Court,
                 match.Area,
+                match.Sport,
                 match.Address,
                 match.DateTime,
                 match.EndDateTime,
