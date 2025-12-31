@@ -1,0 +1,148 @@
+using MatchPlatformApi.Enums;
+using System.ComponentModel.DataAnnotations;
+
+namespace MatchPlatformApi.DTOs;
+
+#region Group CRUD DTOs
+
+/// <summary>
+/// 建立球團請求
+/// </summary>
+public record CreateGroupRequest
+{
+    [Required(ErrorMessage = "球團名稱為必填")]
+    [StringLength(100, MinimumLength = 1, ErrorMessage = "球團名稱長度必須在 1-100 字元之間")]
+    public required string Name { get; init; }
+
+    [Required(ErrorMessage = "運動類型為必填")]
+    public required Sport Sport { get; init; }
+
+    [StringLength(1000, ErrorMessage = "描述不可超過 1000 字元")]
+    public string? Description { get; init; }
+
+    [StringLength(100, ErrorMessage = "場地名稱不可超過 100 字元")]
+    public string? Court { get; init; }
+
+    [StringLength(255, ErrorMessage = "地址不可超過 255 字元")]
+    public string? Address { get; init; }
+
+    [Phone(ErrorMessage = "電話格式不正確")]
+    [StringLength(20, ErrorMessage = "電話長度不可超過 20 字元")]
+    public string? Phone { get; init; }
+
+    [EmailAddress(ErrorMessage = "Email 格式不正確")]
+    [StringLength(100, ErrorMessage = "Email 不可超過 100 字元")]
+    public string? Email { get; init; }
+
+    [Url(ErrorMessage = "網址格式不正確")]
+    [StringLength(500, ErrorMessage = "網址不可超過 500 字元")]
+    public string? WebsiteUrl { get; init; }
+}
+
+/// <summary>
+/// 更新球團請求
+/// </summary>
+public record UpdateGroupRequest
+{
+    [Required(ErrorMessage = "球團名稱為必填")]
+    [StringLength(100, MinimumLength = 1, ErrorMessage = "球團名稱長度必須在 1-100 字元之間")]
+    public required string Name { get; init; }
+
+    [Required(ErrorMessage = "運動類型為必填")]
+    public required Sport Sport { get; init; }
+
+    [StringLength(1000, ErrorMessage = "描述不可超過 1000 字元")]
+    public string? Description { get; init; }
+
+    [StringLength(100, ErrorMessage = "場地名稱不可超過 100 字元")]
+    public string? Court { get; init; }
+
+    [StringLength(255, ErrorMessage = "地址不可超過 255 字元")]
+    public string? Address { get; init; }
+
+    [Phone(ErrorMessage = "電話格式不正確")]
+    [StringLength(20, ErrorMessage = "電話長度不可超過 20 字元")]
+    public string? Phone { get; init; }
+
+    [EmailAddress(ErrorMessage = "Email 格式不正確")]
+    [StringLength(100, ErrorMessage = "Email 不可超過 100 字元")]
+    public string? Email { get; init; }
+
+    [Url(ErrorMessage = "網址格式不正確")]
+    [StringLength(500, ErrorMessage = "網址不可超過 500 字元")]
+    public string? WebsiteUrl { get; init; }
+}
+
+/// <summary>
+/// 球團資訊回應
+/// </summary>
+public record GroupResponse
+{
+    public int Id { get; init; }
+    public string Name { get; init; } = string.Empty;
+    public Sport Sport { get; init; }
+    public string? Description { get; init; }
+    public string? Court { get; init; }
+    public string? Address { get; init; }
+    public string? Phone { get; init; }
+    public string? Email { get; init; }
+    public string? WebsiteUrl { get; init; }
+    public int MemberCount { get; init; }
+    public GroupRole? MyRole { get; init; }
+    public DateTime CreatedAt { get; init; }
+    public DateTime UpdatedAt { get; init; }
+}
+
+/// <summary>
+/// 球團列表項目回應（簡化版）
+/// </summary>
+public record GroupListItemResponse
+{
+    public int Id { get; init; }
+    public string Name { get; init; } = string.Empty;
+    public Sport Sport { get; init; }
+    public string? Description { get; init; }
+    public int MemberCount { get; init; }
+    public GroupRole? MyRole { get; init; }
+    public DateTime CreatedAt { get; init; }
+}
+
+#endregion
+
+#region Member Management DTOs
+
+/// <summary>
+/// 邀請成員請求
+/// </summary>
+public record InviteMemberRequest
+{
+    [Required(ErrorMessage = "使用者 ID 為必填")]
+    public int UserId { get; init; }
+
+    public GroupRole Role { get; init; } = GroupRole.Member;
+}
+
+/// <summary>
+/// 更新成員角色請求
+/// </summary>
+public record UpdateMemberRoleRequest
+{
+    [Required(ErrorMessage = "角色為必填")]
+    public required GroupRole Role { get; init; }
+}
+
+/// <summary>
+/// 球團成員資訊回應
+/// </summary>
+public record GroupMemberResponse
+{
+    public int UserId { get; init; }
+    public string UserName { get; init; } = string.Empty;
+    public string? LineName { get; init; }
+    public string? Phone { get; init; }
+    public string? Email { get; init; }
+    public GroupRole Role { get; init; }
+    public DateTime JoinedAt { get; init; }
+}
+
+#endregion
