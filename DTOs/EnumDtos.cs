@@ -36,3 +36,9 @@ public record GroupRoleInfoResponse(
     string Name,
     string DisplayName
 );
+
+public record PaymentTypeInfoResponse(
+    int Value,
+    string Name,
+    string DisplayName
+);

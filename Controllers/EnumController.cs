@@ -182,6 +182,33 @@ public class EnumController : ControllerBase
         }
     }
 
+    [HttpGet("payment-types")]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    public IActionResult GetPaymentTypes()
+    {
+        try
+        {
+            var paymentTypes = Enum.GetValues<PaymentType>()
+                .Select(type => new PaymentTypeInfoResponse(
+                    Value: (int)type,
+                    Name: type.ToString(),
+                    DisplayName: GetEnumDescription(type) ?? type.ToString()
+                ))
+                .ToList();
+
+            return Ok(new
+            {
+                success = true,
+                data = paymentTypes
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error getting payment types enum");
+            return StatusCode(500, new { message = "取得繳費類型資訊時發生錯誤" });
+        }
+    }
+
     private static string? GetEnumDescription(Enum value)
     {
         var field = value.GetType().GetField(value.ToString());

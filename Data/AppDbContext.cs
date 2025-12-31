@@ -15,6 +15,7 @@ public class AppDbContext : DbContext
     public DbSet<Merchant> Merchants { get; set; }
     public DbSet<Group> Groups { get; set; }
     public DbSet<GroupMember> GroupMembers { get; set; }
+    public DbSet<GroupPaymentRecord> GroupPaymentRecords { get; set; }
     public DbSet<ScoreRecord> ScoreRecords { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -152,6 +153,32 @@ public class AppDbContext : DbContext
             entity.HasIndex(e => new { e.GroupId, e.UserId }).IsUnique();
         });
 
+        modelBuilder.Entity<GroupPaymentRecord>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.GroupId).IsRequired();
+            entity.Property(e => e.UserId).IsRequired();
+            entity.Property(e => e.PaymentType).IsRequired().HasConversion<int>();
+            entity.Property(e => e.Amount).IsRequired();
+            entity.Property(e => e.Remark).HasMaxLength(500);
+            entity.Property(e => e.PaymentDate).IsRequired();
+            entity.Property(e => e.CreatedAt).IsRequired();
+            entity.Property(e => e.UpdatedAt).IsRequired();
+
+            entity.HasOne(e => e.Group)
+                .WithMany()
+                .HasForeignKey(e => e.GroupId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.User)
+                .WithMany()
+                .HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasIndex(e => new { e.GroupId, e.UserId, e.PaymentDate })
+                .HasDatabaseName("IX_GroupPaymentRecords_GroupId_UserId_PaymentDate");
+        });
+
         // 統一設定所有 DateTime 欄位為 datetime2
         var dateTimeProperties = modelBuilder.Model.GetEntityTypes()
             .SelectMany(t => t.GetProperties())
@@ -184,6 +211,7 @@ public class AppDbContext : DbContext
                      || e.Entity is Merchant
                      || e.Entity is Group
                      || e.Entity is GroupMember
+                     || e.Entity is GroupPaymentRecord
                      || e.Entity is ScoreRecord)
             .Where(e => e.State == EntityState.Added || e.State == EntityState.Modified);
 
