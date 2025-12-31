@@ -136,6 +136,9 @@ namespace MatchPlatformApi.Migrations
                     b.Property<DateTime>("EndDateTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("GroupId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("GuestPlayerJoinBeforeStartMinutes")
                         .HasColumnType("int");
 
@@ -173,6 +176,8 @@ namespace MatchPlatformApi.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("GroupId");
 
                     b.ToTable("Matches");
                 });
@@ -369,6 +374,16 @@ namespace MatchPlatformApi.Migrations
                     b.Navigation("Group");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("MatchPlatformApi.Models.Match", b =>
+                {
+                    b.HasOne("MatchPlatformApi.Models.Group", "Group")
+                        .WithMany()
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Group");
                 });
 
             modelBuilder.Entity("MatchPlatformApi.Models.Merchant", b =>

@@ -19,6 +19,11 @@ public class Match
     [Required(ErrorMessage = "運動類型必填")]
     public required Sport Sport { get; set; }
 
+    /// <summary>
+    /// 球團 ID（可選，nullable）
+    /// </summary>
+    public int? GroupId { get; set; }
+
     [Required(ErrorMessage = "���a�W�٬�����")]
     [StringLength(100, ErrorMessage = "���a�W�٪��פ��i�W�L 100 �r��")]
     public required string Court { get; set; }
@@ -62,6 +67,10 @@ public class Match
 
     [Required(ErrorMessage = "��s�ɶ�������")]
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+
+    // Navigation properties
+    [ForeignKey("GroupId")]
+    public virtual Group? Group { get; set; }
 
     public virtual ICollection<Participant> Participants { get; set; } = new List<Participant>();
 

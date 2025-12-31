@@ -44,6 +44,20 @@ public class MatchService : IMatchService
                 return null;
             }
 
+            // 如果指定了 GroupId，檢查使用者是否為該球團成員
+            if (request.GroupId.HasValue)
+            {
+                var isMember = await _context.GroupMembers
+                    .AnyAsync(gm => gm.GroupId == request.GroupId.Value && gm.UserId == userId);
+                
+                if (!isMember)
+                {
+                    _logger.LogWarning("User {UserId} attempted to create match for group {GroupId} but is not a member", 
+                        userId, request.GroupId);
+                    return null;
+                }
+            }
+
             var match = new Match
             {
                 Name = request.Name,
@@ -55,6 +69,7 @@ public class MatchService : IMatchService
                 EndDateTime = request.EndDateTime,
                 Price = request.Price,
                 Unit = request.Unit,
+                GroupId = request.GroupId,
                 RequiredPeople = request.RequiredPeople,
                 MaxGrade = request.MaxGrade,
                 MinGrade = request.MinGrade,
@@ -80,6 +95,16 @@ public class MatchService : IMatchService
 
             _logger.LogInformation("Match created with ID: {MatchId} by approved merchant User: {UserId}", match.Id, userId);
 
+            // 取得 Group 名稱（如果有的話）
+            string? groupName = null;
+            if (request.GroupId.HasValue)
+            {
+                groupName = await _context.Groups
+                    .Where(g => g.Id == request.GroupId.Value)
+                    .Select(g => g.Name)
+                    .FirstOrDefaultAsync();
+            }
+
             return new MatchResponse(
                 match.Id,
                 match.Court,
@@ -90,6 +115,8 @@ public class MatchService : IMatchService
                 match.EndDateTime,
                 match.Price,
                 match.Unit,
+                match.GroupId,
+                groupName,
                 match.RequiredPeople,
                 match.MaxGrade,
                 match.MinGrade,
@@ -110,7 +137,9 @@ public class MatchService : IMatchService
     {
         try
         {
-            var match = await _context.Matches.FindAsync(id);
+            var match = await _context.Matches
+                .Include(m => m.Group)
+                .FirstOrDefaultAsync(m => m.Id == id);
             
             if (match == null)
                 return null;
@@ -136,6 +165,8 @@ public class MatchService : IMatchService
                 match.EndDateTime,
                 match.Price,
                 match.Unit,
+                match.GroupId,
+                match.Group?.Name,
                 match.RequiredPeople,
                 match.MaxGrade,
                 match.MinGrade,
@@ -161,6 +192,7 @@ public class MatchService : IMatchService
             var query = _context.Matches
                 .Include(m => m.Participants)
                 .ThenInclude(p => p.User)
+                .Include(m => m.Group)
                 .AsQueryable();
 
             // 取得初始資料數量
@@ -245,7 +277,9 @@ public class MatchService : IMatchService
                     m.EndDateTime,    // 12. 結束時間
                     m.Remark,         // 13. 備註
                     m.RequiredPeople, // 14. 需要人數
-                    userRole          // 15. 當前用戶在此牌局的角色
+                    m.GroupId,        // 15. 球團 ID
+                    m.Group?.Name,    // 16. 球團名稱
+                    userRole          // 17. 當前用戶在此牌局的角色
                 );
             });
         }
@@ -310,6 +344,9 @@ public class MatchService : IMatchService
 
             _logger.LogInformation("Match updated: {MatchId} by User: {UserId}", id, userId);
 
+            // 重新載入 Group 資訊
+            await _context.Entry(match).Reference(m => m.Group).LoadAsync();
+
             return new MatchResponse(
                 match.Id,
                 match.Court,
@@ -320,6 +357,8 @@ public class MatchService : IMatchService
                 match.EndDateTime,
                 match.Price,
                 match.Unit,
+                match.GroupId,
+                match.Group?.Name,
                 match.RequiredPeople,
                 match.MaxGrade,
                 match.MinGrade,

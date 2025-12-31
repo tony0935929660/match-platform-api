@@ -14,6 +14,7 @@ public record CreateMatchRequest(
     [Required] DateTime EndDateTime,
     [Required][Range(0, int.MaxValue)] int Price,
     [Required] BillingUnit Unit,
+    int? GroupId = null,
     [Range(1, 100)] int? RequiredPeople = null,
     [Range(1.0, float.MaxValue)] float? MaxGrade = null,
     [Range(1.0, float.MaxValue)] float? MinGrade = null,
@@ -45,6 +46,8 @@ public record MatchResponse(
     DateTime EndDateTime,
     int Price,
     BillingUnit Unit,
+    int? GroupId,
+    string? GroupName,
     int? RequiredPeople,
     float? MaxGrade,
     float? MinGrade,
@@ -70,7 +73,9 @@ public record MatchListResponse(
     DateTime EndDateTime,  // 12. 結束時間
     string? Remark,        // 13. 備註
     int? RequiredPeople,    // 14. 需要人數
-    Role? UserRole = null  // 15. 當前用戶在此牌局的角色
+    int? GroupId,          // 15. 球團 ID
+    string? GroupName,     // 16. 球團名稱
+    Role? UserRole = null  // 17. 當前用戶在此牌局的角色
 );
 
 public record ParticipantResponse(
