@@ -19,9 +19,6 @@ public class MerchantController : ControllerBase
         _merchantService = merchantService;
     }
 
-    /// <summary>
-    /// 使用者申請成為商家
-    /// </summary>
     [HttpPost("apply")]
     public async Task<ActionResult<MerchantDto>> ApplyMerchant([FromBody] ApplyMerchantDto applyMerchantDto)
     {
@@ -60,9 +57,6 @@ public class MerchantController : ControllerBase
         }
     }
 
-    /// <summary>
-    /// 管理員審核商家申請 (核准/拒絕)
-    /// </summary>
     [HttpPut("{id}/review")]
     [AdminRequired]
     public async Task<ActionResult<MerchantDto>> ReviewMerchant(int id, [FromBody] ReviewMerchantDto reviewMerchantDto)
@@ -100,9 +94,6 @@ public class MerchantController : ControllerBase
         }
     }
 
-    /// <summary>
-    /// 取得所有商家申請列表 (僅限管理員)
-    /// </summary>
     [HttpGet]
     [AdminRequired]
     public async Task<ActionResult<IEnumerable<MerchantDto>>> GetAllMerchants()

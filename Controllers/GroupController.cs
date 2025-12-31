@@ -26,9 +26,6 @@ public class GroupController : ControllerBase
 
     #region Helper Methods
 
-    /// <summary>
-    /// 取得當前登入的使用者 ID
-    /// </summary>
     private int GetCurrentUserId()
     {
         var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -39,18 +36,12 @@ public class GroupController : ControllerBase
         return userId;
     }
 
-    /// <summary>
-    /// 檢查使用者是否為球團管理員
-    /// </summary>
     private async Task<bool> IsGroupAdminAsync(int groupId, int userId)
     {
         return await _context.GroupMembers
             .AnyAsync(gm => gm.GroupId == groupId && gm.UserId == userId && gm.Role == GroupRole.Admin);
     }
 
-    /// <summary>
-    /// 取得使用者在球團中的角色
-    /// </summary>
     private async Task<GroupRole?> GetUserRoleInGroupAsync(int groupId, int userId)
     {
         var member = await _context.GroupMembers
@@ -62,9 +53,6 @@ public class GroupController : ControllerBase
 
     #region Group CRUD
 
-    /// <summary>
-    /// 建立球團（創建者自動成為管理員）
-    /// </summary>
     [HttpPost]
     [ProducesResponseType(typeof(object), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(object), StatusCodes.Status400BadRequest)]
@@ -140,9 +128,6 @@ public class GroupController : ControllerBase
         }
     }
 
-    /// <summary>
-    /// 取得所有球團列表
-    /// </summary>
     [HttpGet]
     [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(object), StatusCodes.Status401Unauthorized)]
@@ -193,9 +178,6 @@ public class GroupController : ControllerBase
         }
     }
 
-    /// <summary>
-    /// 取得單一球團詳情
-    /// </summary>
     [HttpGet("{id}")]
     [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(object), StatusCodes.Status401Unauthorized)]
@@ -250,9 +232,6 @@ public class GroupController : ControllerBase
         }
     }
 
-    /// <summary>
-    /// 更新球團資訊（限管理員）
-    /// </summary>
     [HttpPut("{id}")]
     [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(object), StatusCodes.Status400BadRequest)]
@@ -329,9 +308,6 @@ public class GroupController : ControllerBase
         }
     }
 
-    /// <summary>
-    /// 刪除球團（限管理員）
-    /// </summary>
     [HttpDelete("{id}")]
     [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(object), StatusCodes.Status401Unauthorized)]
@@ -382,9 +358,6 @@ public class GroupController : ControllerBase
 
     #region Member Management
 
-    /// <summary>
-    /// 取得球團成員列表（所有人可看）
-    /// </summary>
     [HttpGet("{groupId}/members")]
     [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(object), StatusCodes.Status401Unauthorized)]
@@ -436,9 +409,6 @@ public class GroupController : ControllerBase
         }
     }
 
-    /// <summary>
-    /// 邀請成員加入球團（限管理員）
-    /// </summary>
     [HttpPost("{groupId}/members")]
     [ProducesResponseType(typeof(object), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(object), StatusCodes.Status400BadRequest)]
@@ -523,9 +493,6 @@ public class GroupController : ControllerBase
         }
     }
 
-    /// <summary>
-    /// 更改成員角色（限管理員）
-    /// </summary>
     [HttpPut("{groupId}/members/{targetUserId}/role")]
     [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(object), StatusCodes.Status400BadRequest)]
@@ -598,9 +565,6 @@ public class GroupController : ControllerBase
         }
     }
 
-    /// <summary>
-    /// 踢出成員（限管理員）
-    /// </summary>
     [HttpDelete("{groupId}/members/{targetUserId}")]
     [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(object), StatusCodes.Status401Unauthorized)]
@@ -663,9 +627,6 @@ public class GroupController : ControllerBase
         }
     }
 
-    /// <summary>
-    /// 退出球團（限非管理員）
-    /// </summary>
     [HttpDelete("{groupId}/members/me")]
     [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(object), StatusCodes.Status401Unauthorized)]

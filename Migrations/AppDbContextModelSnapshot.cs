@@ -142,6 +142,9 @@ namespace MatchPlatformApi.Migrations
                     b.Property<int?>("GuestPlayerJoinBeforeStartMinutes")
                         .HasColumnType("int");
 
+                    b.Property<bool?>("IsGuestPlayerAllowed")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsScoreRecordEnabled")
                         .HasColumnType("bit");
 

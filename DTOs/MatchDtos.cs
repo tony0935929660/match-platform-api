@@ -18,7 +18,8 @@ public record CreateMatchRequest(
     [Range(1, 100)] int? RequiredPeople = null,
     [Range(1.0, float.MaxValue)] float? MaxGrade = null,
     [Range(1.0, float.MaxValue)] float? MinGrade = null,
-    [StringLength(500)] string? Remark = null
+    [StringLength(500)] string? Remark = null,
+    bool? IsGuestPlayerAllowed = null
 );
 
 public record UpdateMatchRequest(
@@ -33,7 +34,8 @@ public record UpdateMatchRequest(
     [Range(1, 100)] int? RequiredPeople,
     [Range(1.0, float.MaxValue)] float? MaxGrade,
     [Range(1.0, float.MaxValue)] float? MinGrade,
-    [StringLength(500)] string? Remark
+    [StringLength(500)] string? Remark,
+    bool? IsGuestPlayerAllowed
 );
 
 public record MatchResponse(
@@ -52,6 +54,7 @@ public record MatchResponse(
     float? MaxGrade,
     float? MinGrade,
     string? Remark,
+    bool? IsGuestPlayerAllowed,
     DateTime CreatedAt,
     DateTime UpdatedAt,
     Role? UserRole = null  // 當前用戶在此牌局的角色
@@ -75,7 +78,8 @@ public record MatchListResponse(
     int? RequiredPeople,    // 14. 需要人數
     int? GroupId,          // 15. 球團 ID
     string? GroupName,     // 16. 球團名稱
-    Role? UserRole = null  // 17. 當前用戶在此牌局的角色
+    bool? IsGuestPlayerAllowed, // 17. 是否允許臨打
+    Role? UserRole = null  // 18. 當前用戶在此牌局的角色
 );
 
 public record ParticipantResponse(

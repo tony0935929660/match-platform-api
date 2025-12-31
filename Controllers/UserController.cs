@@ -115,9 +115,6 @@ public class UserController : ControllerBase
         }
     }
 
-    /// <summary>
-    /// 取得所有用戶列表 (僅限管理員)
-    /// </summary>
     [HttpGet]
     [Authorize]
     [AdminRequired]
@@ -144,9 +141,6 @@ public class UserController : ControllerBase
         }
     }
 
-    /// <summary>
-    /// 根據用戶 ID 取得用戶資訊 (僅限管理員)
-    /// </summary>
     [HttpGet("{id}")]
     [Authorize]
     [AdminRequired]
@@ -179,9 +173,6 @@ public class UserController : ControllerBase
         }
     }
 
-    /// <summary>
-    /// 管理員更新用戶資料 (包含 IsAdmin 欄位)
-    /// </summary>
     [HttpPut("{id}/admin")]
     [Authorize]
     [AdminRequired]
@@ -226,9 +217,6 @@ public class UserController : ControllerBase
         }
     }
 
-    /// <summary>
-    /// 檢查當前用戶是否為管理員
-    /// </summary>
     [HttpGet("check-admin")]
     [Authorize]
     [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]

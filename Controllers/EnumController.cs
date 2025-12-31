@@ -19,10 +19,6 @@ public class EnumController : ControllerBase
         _logger = logger;
     }
 
-    /// <summary>
-    /// 取得所有運動類型及其有效級別
-    /// </summary>
-    /// <returns>運動類型列表</returns>
     [HttpGet("sports")]
     [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
     public IActionResult GetSports()
@@ -51,10 +47,6 @@ public class EnumController : ControllerBase
         }
     }
 
-    /// <summary>
-    /// 取得所有地區（縣市）
-    /// </summary>
-    /// <returns>地區列表</returns>
     [HttpGet("areas")]
     [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
     public IActionResult GetAreas()
@@ -82,10 +74,6 @@ public class EnumController : ControllerBase
         }
     }
 
-    /// <summary>
-    /// 取得所有計費單位
-    /// </summary>
-    /// <returns>計費單位列表</returns>
     [HttpGet("billing-units")]
     [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
     public IActionResult GetBillingUnits()
@@ -113,10 +101,6 @@ public class EnumController : ControllerBase
         }
     }
 
-    /// <summary>
-    /// 取得所有角色類型
-    /// </summary>
-    /// <returns>角色列表</returns>
     [HttpGet("roles")]
     [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
     public IActionResult GetRoles()
@@ -144,10 +128,6 @@ public class EnumController : ControllerBase
         }
     }
 
-    /// <summary>
-    /// 取得所有商家狀態
-    /// </summary>
-    /// <returns>商家狀態列表</returns>
     [HttpGet("merchant-statuses")]
     [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
     public IActionResult GetMerchantStatuses()
@@ -175,10 +155,6 @@ public class EnumController : ControllerBase
         }
     }
 
-    /// <summary>
-    /// 取得所有球團角色
-    /// </summary>
-    /// <returns>球團角色列表</returns>
     [HttpGet("group-roles")]
     [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
     public IActionResult GetGroupRoles()
@@ -206,9 +182,6 @@ public class EnumController : ControllerBase
         }
     }
 
-    /// <summary>
-    /// 取得 Enum 的 Description
-    /// </summary>
     private static string? GetEnumDescription(Enum value)
     {
         var field = value.GetType().GetField(value.ToString());
@@ -218,9 +191,6 @@ public class EnumController : ControllerBase
         return attribute?.Description;
     }
 
-    /// <summary>
-    /// 取得運動的有效級別列表
-    /// </summary>
     private static float[] GetValidGrades(Sport sport)
     {
         var field = typeof(Sport).GetField(sport.ToString());

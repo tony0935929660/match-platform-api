@@ -74,6 +74,7 @@ public class MatchService : IMatchService
                 MaxGrade = request.MaxGrade,
                 MinGrade = request.MinGrade,
                 Remark = request.Remark,
+                IsGuestPlayerAllowed = request.IsGuestPlayerAllowed,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
@@ -121,6 +122,7 @@ public class MatchService : IMatchService
                 match.MaxGrade,
                 match.MinGrade,
                 match.Remark,
+                match.IsGuestPlayerAllowed,
                 match.CreatedAt,
                 match.UpdatedAt,
                 Role.Host  // 創建者自動成為Host
@@ -171,6 +173,7 @@ public class MatchService : IMatchService
                 match.MaxGrade,
                 match.MinGrade,
                 match.Remark,
+                match.IsGuestPlayerAllowed,
                 match.CreatedAt,
                 match.UpdatedAt,
                 userRole
@@ -279,7 +282,8 @@ public class MatchService : IMatchService
                     m.RequiredPeople, // 14. 需要人數
                     m.GroupId,        // 15. 球團 ID
                     m.Group?.Name,    // 16. 球團名稱
-                    userRole          // 17. 當前用戶在此牌局的角色
+                    m.IsGuestPlayerAllowed, // 17. 是否允許臨打
+                    userRole          // 18. 當前用戶在此牌局的角色
                 );
             });
         }
@@ -337,6 +341,9 @@ public class MatchService : IMatchService
             
             if (request.Remark != null)
                 match.Remark = request.Remark;
+            
+            if (request.IsGuestPlayerAllowed.HasValue)
+                match.IsGuestPlayerAllowed = request.IsGuestPlayerAllowed.Value;
 
             match.UpdatedAt = DateTime.UtcNow;
 
@@ -363,6 +370,7 @@ public class MatchService : IMatchService
                 match.MaxGrade,
                 match.MinGrade,
                 match.Remark,
+                match.IsGuestPlayerAllowed,
                 match.CreatedAt,
                 match.UpdatedAt,
                 Role.Host  // 能更新的用戶必定是Host

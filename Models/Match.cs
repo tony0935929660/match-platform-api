@@ -19,9 +19,6 @@ public class Match
     [Required(ErrorMessage = "運動類型必填")]
     public required Sport Sport { get; set; }
 
-    /// <summary>
-    /// 球團 ID（可選，nullable）
-    /// </summary>
     public int? GroupId { get; set; }
 
     [Required(ErrorMessage = "���a�W�٬�����")]
@@ -59,6 +56,8 @@ public class Match
 
     [Range(0, int.MaxValue, ErrorMessage = "�X�ȥ[�J�ɭ������j��ε��� 0 ����")]
     public int? GuestPlayerJoinBeforeStartMinutes { get; set; }
+
+    public bool? IsGuestPlayerAllowed { get; set; }
 
     public bool? IsScoreRecordEnabled { get; set; }
 

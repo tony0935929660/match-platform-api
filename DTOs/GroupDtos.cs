@@ -5,9 +5,6 @@ namespace MatchPlatformApi.DTOs;
 
 #region Group CRUD DTOs
 
-/// <summary>
-/// 建立球團請求
-/// </summary>
 public record CreateGroupRequest
 {
     [Required(ErrorMessage = "球團名稱為必填")]
@@ -39,9 +36,6 @@ public record CreateGroupRequest
     public string? WebsiteUrl { get; init; }
 }
 
-/// <summary>
-/// 更新球團請求
-/// </summary>
 public record UpdateGroupRequest
 {
     [Required(ErrorMessage = "球團名稱為必填")]
@@ -73,9 +67,6 @@ public record UpdateGroupRequest
     public string? WebsiteUrl { get; init; }
 }
 
-/// <summary>
-/// 球團資訊回應
-/// </summary>
 public record GroupResponse
 {
     public int Id { get; init; }
@@ -93,9 +84,6 @@ public record GroupResponse
     public DateTime UpdatedAt { get; init; }
 }
 
-/// <summary>
-/// 球團列表項目回應（簡化版）
-/// </summary>
 public record GroupListItemResponse
 {
     public int Id { get; init; }
@@ -111,9 +99,6 @@ public record GroupListItemResponse
 
 #region Member Management DTOs
 
-/// <summary>
-/// 邀請成員請求
-/// </summary>
 public record InviteMemberRequest
 {
     [Required(ErrorMessage = "使用者 ID 為必填")]
@@ -122,18 +107,12 @@ public record InviteMemberRequest
     public GroupRole Role { get; init; } = GroupRole.Member;
 }
 
-/// <summary>
-/// 更新成員角色請求
-/// </summary>
 public record UpdateMemberRoleRequest
 {
     [Required(ErrorMessage = "角色為必填")]
     public required GroupRole Role { get; init; }
 }
 
-/// <summary>
-/// 球團成員資訊回應
-/// </summary>
 public record GroupMemberResponse
 {
     public int UserId { get; init; }
