@@ -18,3 +18,30 @@ public record AreaInfoResponse(
     string Name,
     string DisplayName
 );
+
+/// <summary>
+/// 計費單位資訊回應
+/// </summary>
+public record BillingUnitInfoResponse(
+    int Value,
+    string Name,
+    string DisplayName
+);
+
+/// <summary>
+/// 角色資訊回應
+/// </summary>
+public record RoleInfoResponse(
+    int Value,
+    string Name,
+    string DisplayName
+);
+
+/// <summary>
+/// 商家狀態資訊回應
+/// </summary>
+public record MerchantStatusInfoResponse(
+    int Value,
+    string Name,
+    string DisplayName
+);

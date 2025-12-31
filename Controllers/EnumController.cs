@@ -83,6 +83,99 @@ public class EnumController : ControllerBase
     }
 
     /// <summary>
+    /// 取得所有計費單位
+    /// </summary>
+    /// <returns>計費單位列表</returns>
+    [HttpGet("billing-units")]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    public IActionResult GetBillingUnits()
+    {
+        try
+        {
+            var billingUnits = Enum.GetValues<BillingUnit>()
+                .Select(unit => new BillingUnitInfoResponse(
+                    Value: (int)unit,
+                    Name: unit.ToString(),
+                    DisplayName: GetEnumDescription(unit) ?? unit.ToString()
+                ))
+                .ToList();
+
+            return Ok(new
+            {
+                success = true,
+                data = billingUnits
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error getting billing units enum");
+            return StatusCode(500, new { message = "取得計費單位資訊時發生錯誤" });
+        }
+    }
+
+    /// <summary>
+    /// 取得所有角色類型
+    /// </summary>
+    /// <returns>角色列表</returns>
+    [HttpGet("roles")]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    public IActionResult GetRoles()
+    {
+        try
+        {
+            var roles = Enum.GetValues<Role>()
+                .Select(role => new RoleInfoResponse(
+                    Value: (int)role,
+                    Name: role.ToString(),
+                    DisplayName: GetEnumDescription(role) ?? role.ToString()
+                ))
+                .ToList();
+
+            return Ok(new
+            {
+                success = true,
+                data = roles
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error getting roles enum");
+            return StatusCode(500, new { message = "取得角色資訊時發生錯誤" });
+        }
+    }
+
+    /// <summary>
+    /// 取得所有商家狀態
+    /// </summary>
+    /// <returns>商家狀態列表</returns>
+    [HttpGet("merchant-statuses")]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    public IActionResult GetMerchantStatuses()
+    {
+        try
+        {
+            var statuses = Enum.GetValues<MerchantStatus>()
+                .Select(status => new MerchantStatusInfoResponse(
+                    Value: (int)status,
+                    Name: status.ToString(),
+                    DisplayName: GetEnumDescription(status) ?? status.ToString()
+                ))
+                .ToList();
+
+            return Ok(new
+            {
+                success = true,
+                data = statuses
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error getting merchant statuses enum");
+            return StatusCode(500, new { message = "取得商家狀態資訊時發生錯誤" });
+        }
+    }
+
+    /// <summary>
     /// 取得 Enum 的 Description
     /// </summary>
     private static string? GetEnumDescription(Enum value)
