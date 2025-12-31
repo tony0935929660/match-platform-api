@@ -146,6 +146,15 @@ public class MatchService : IMatchService
             if (match == null)
                 return null;
 
+            // 檢查使用者是否有權限查看此 match
+            if (currentUserId.HasValue)
+            {
+                if (!await CanUserViewMatchAsync(match, currentUserId.Value))
+                {
+                    return null;
+                }
+            }
+
             Role? userRole = null;
             
             // 如果有提供當前用戶ID，查詢該用戶在此牌局的角色
@@ -251,7 +260,17 @@ public class MatchService : IMatchService
                 .Take(pageSize)
                 .ToListAsync();
 
-            return matches.Select(m => 
+            // 過濾出使用者可以看到的 match
+            var visibleMatches = new List<Match>();
+            foreach (var match in matches)
+            {
+                if (await CanUserViewMatchAsync(match, currentUserId))
+                {
+                    visibleMatches.Add(match);
+                }
+            }
+
+            return visibleMatches.Select(m => 
             {
                 var host = m.Participants.FirstOrDefault(p => p.Role == Role.Host);
                 var participants = m.Participants.Where(p => p.Role == Role.Participant).ToList();
@@ -421,6 +440,37 @@ public class MatchService : IMatchService
             .AnyAsync(p => p.MatchId == matchId && p.UserId == userId && p.Role == Role.Host);
     }
 
+    private async Task<bool> CanUserViewMatchAsync(Match match, int userId)
+    {
+        // 如果沒有 GroupId，所有人都能看到
+        if (!match.GroupId.HasValue)
+        {
+            return true;
+        }
+
+        // 檢查使用者是否為該球團成員
+        var isGroupMember = await _context.GroupMembers
+            .AnyAsync(gm => gm.GroupId == match.GroupId.Value && gm.UserId == userId);
+
+        // 如果是球團成員，可以看到
+        if (isGroupMember)
+        {
+            return true;
+        }
+
+        // 如果不是球團成員，檢查是否允許臨打且已到開放時間
+        if (match.IsGuestPlayerAllowed == true && match.GuestPlayerJoinBeforeStartMinutes.HasValue)
+        {
+            var guestPlayerOpenTime = match.DateTime.AddMinutes(-match.GuestPlayerJoinBeforeStartMinutes.Value);
+            if (DateTime.UtcNow >= guestPlayerOpenTime)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public async Task<JoinMatchResponse> JoinMatchAsync(int matchId, int userId)
     {
         try
@@ -440,6 +490,12 @@ public class MatchService : IMatchService
             if (match.DateTime <= DateTime.UtcNow)
             {
                 return new JoinMatchResponse(false, "媒合活動已過期，無法加入", Role.Participant, 0, match.RequiredPeople);
+            }
+
+            // 檢查使用者是否有權限查看/加入此 match
+            if (!await CanUserViewMatchAsync(match, userId))
+            {
+                return new JoinMatchResponse(false, "您沒有權限加入此媒合活動", Role.Participant, 0, match.RequiredPeople);
             }
 
             var existingParticipant = await _context.Participants
