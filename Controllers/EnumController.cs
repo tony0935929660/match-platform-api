@@ -176,6 +176,37 @@ public class EnumController : ControllerBase
     }
 
     /// <summary>
+    /// 取得所有球團角色
+    /// </summary>
+    /// <returns>球團角色列表</returns>
+    [HttpGet("group-roles")]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    public IActionResult GetGroupRoles()
+    {
+        try
+        {
+            var groupRoles = Enum.GetValues<GroupRole>()
+                .Select(role => new GroupRoleInfoResponse(
+                    Value: (int)role,
+                    Name: role.ToString(),
+                    DisplayName: GetEnumDescription(role) ?? role.ToString()
+                ))
+                .ToList();
+
+            return Ok(new
+            {
+                success = true,
+                data = groupRoles
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error getting group roles enum");
+            return StatusCode(500, new { message = "取得球團角色資訊時發生錯誤" });
+        }
+    }
+
+    /// <summary>
     /// 取得 Enum 的 Description
     /// </summary>
     private static string? GetEnumDescription(Enum value)

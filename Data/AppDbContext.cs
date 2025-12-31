@@ -14,6 +14,7 @@ public class AppDbContext : DbContext
     public DbSet<Participant> Participants { get; set; }
     public DbSet<Merchant> Merchants { get; set; }
     public DbSet<Group> Groups { get; set; }
+    public DbSet<GroupMember> GroupMembers { get; set; }
     public DbSet<ScoreRecord> ScoreRecords { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -124,6 +125,27 @@ public class AppDbContext : DbContext
             entity.Property(e => e.WebsiteUrl).HasMaxLength(500);
         });
 
+        modelBuilder.Entity<GroupMember>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.GroupId).IsRequired();
+            entity.Property(e => e.UserId).IsRequired();
+            entity.Property(e => e.Role).IsRequired().HasConversion<int>();
+
+            entity.HasOne(e => e.Group)
+                .WithMany()
+                .HasForeignKey(e => e.GroupId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.User)
+                .WithMany()
+                .HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // 確保同一個使用者不會在同一個球團中重複
+            entity.HasIndex(e => new { e.GroupId, e.UserId }).IsUnique();
+        });
+
         // 統一設定所有 DateTime 欄位為 datetime2
         var dateTimeProperties = modelBuilder.Model.GetEntityTypes()
             .SelectMany(t => t.GetProperties())
@@ -155,7 +177,8 @@ public class AppDbContext : DbContext
                      || e.Entity is Participant
                      || e.Entity is Merchant
                      || e.Entity is Group
-                     || e.Entity is ScoreRecord)  // 新增這行
+                     || e.Entity is GroupMember
+                     || e.Entity is ScoreRecord)
             .Where(e => e.State == EntityState.Added || e.State == EntityState.Modified);
 
         foreach (var entry in entries)

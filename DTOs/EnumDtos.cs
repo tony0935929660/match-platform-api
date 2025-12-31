@@ -45,3 +45,12 @@ public record MerchantStatusInfoResponse(
     string Name,
     string DisplayName
 );
+
+/// <summary>
+/// 球團角色資訊回應
+/// </summary>
+public record GroupRoleInfoResponse(
+    int Value,
+    string Name,
+    string DisplayName
+);
