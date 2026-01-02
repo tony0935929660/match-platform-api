@@ -70,7 +70,7 @@ namespace MatchPlatformApi.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Groups");
+                    b.ToTable("Groups", (string)null);
                 });
 
             modelBuilder.Entity("MatchPlatformApi.Models.GroupMember", b =>
@@ -103,58 +103,7 @@ namespace MatchPlatformApi.Migrations
                     b.HasIndex("GroupId", "UserId")
                         .IsUnique();
 
-                    b.ToTable("GroupMembers");
-                });
-
-            modelBuilder.Entity("MatchPlatformApi.Models.GroupPaymentRecord", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("Amount")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime?>("EndDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("GroupId")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("PaymentDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("PaymentType")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Remark")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.Property<DateTime?>("StartDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("UserId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("GroupId");
-
-                    b.HasIndex("UserId");
-
-                    b.HasIndex("GroupId", "UserId", "PaymentDate")
-                        .HasDatabaseName("IX_GroupPaymentRecords_GroupId_UserId_PaymentDate");
-
-                    b.ToTable("GroupPaymentRecords");
+                    b.ToTable("GroupMembers", (string)null);
                 });
 
             modelBuilder.Entity("MatchPlatformApi.Models.Match", b =>
@@ -193,9 +142,6 @@ namespace MatchPlatformApi.Migrations
                     b.Property<int?>("GuestPlayerJoinBeforeStartMinutes")
                         .HasColumnType("int");
 
-                    b.Property<bool?>("IsGuestPlayerAllowed")
-                        .HasColumnType("bit");
-
                     b.Property<bool>("IsScoreRecordEnabled")
                         .HasColumnType("bit");
 
@@ -233,7 +179,7 @@ namespace MatchPlatformApi.Migrations
 
                     b.HasIndex("GroupId");
 
-                    b.ToTable("Matches");
+                    b.ToTable("Matches", (string)null);
                 });
 
             modelBuilder.Entity("MatchPlatformApi.Models.Merchant", b =>
@@ -284,7 +230,7 @@ namespace MatchPlatformApi.Migrations
                     b.HasIndex("UserId")
                         .IsUnique();
 
-                    b.ToTable("Merchants");
+                    b.ToTable("Merchants", (string)null);
                 });
 
             modelBuilder.Entity("MatchPlatformApi.Models.Participant", b =>
@@ -317,7 +263,7 @@ namespace MatchPlatformApi.Migrations
                     b.HasIndex("MatchId", "UserId")
                         .IsUnique();
 
-                    b.ToTable("Participants");
+                    b.ToTable("Participants", (string)null);
                 });
 
             modelBuilder.Entity("MatchPlatformApi.Models.ScoreRecord", b =>
@@ -362,7 +308,7 @@ namespace MatchPlatformApi.Migrations
 
                     b.HasIndex("MatchId");
 
-                    b.ToTable("ScoreRecords");
+                    b.ToTable("ScoreRecords", (string)null);
                 });
 
             modelBuilder.Entity("MatchPlatformApi.Models.User", b =>
@@ -408,7 +354,7 @@ namespace MatchPlatformApi.Migrations
                     b.HasIndex("LineId")
                         .IsUnique();
 
-                    b.ToTable("Users");
+                    b.ToTable("Users", (string)null);
                 });
 
             modelBuilder.Entity("MatchPlatformApi.Models.GroupMember", b =>
@@ -423,25 +369,6 @@ namespace MatchPlatformApi.Migrations
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Group");
-
-                    b.Navigation("User");
-                });
-
-            modelBuilder.Entity("MatchPlatformApi.Models.GroupPaymentRecord", b =>
-                {
-                    b.HasOne("MatchPlatformApi.Models.Group", "Group")
-                        .WithMany()
-                        .HasForeignKey("GroupId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("MatchPlatformApi.Models.User", "User")
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Group");

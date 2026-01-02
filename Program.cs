@@ -105,7 +105,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 return Task.CompletedTask;
             }
         };
-        
+
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuerSigningKey = true,
@@ -129,18 +129,12 @@ builder.Services.AddCors(options =>
               .AllowAnyMethod()
               .AllowAnyHeader();
     });
-    
+
     // 更嚴格的 CORS 策略
     options.AddPolicy("AllowSpecific", policy =>
     {
         policy.WithOrigins(
-                "https://167.179.66.184",
-                "http://167.179.66.184",
-                "https://167.179.66.184:8443",
-                "http://167.179.66.184:8080",
-                "http://167.179.66.184:8888",
-                "https://167.179.66.184:8888",
-                "https://matchplatform-api.wittyriver-76108492.eastasia.azurecontainerapps.io" // 加入 Azure URL
+                "https://matchplatform-api.wittyriver-76108492.eastasia.azurecontainerapps.io"
               )
               .AllowAnyMethod()
               .AllowAnyHeader()
@@ -157,14 +151,14 @@ if (app.Environment.IsDevelopment() || app.Environment.IsStaging() || app.Enviro
     app.UseSwaggerUI(c =>
     {
         c.SwaggerEndpoint("/swagger/v1/swagger.json", "Match Platform API v1");
-        c.RoutePrefix = "swagger"; // 在生產環境使用 /swagger 路徑
+        c.RoutePrefix = "swagger";
     });
 }
 
 // 移除或註解這行，因為 Container Apps 已經處理 HTTPS
 // app.UseHttpsRedirection();
 
-app.UseCors("AllowAll"); // 記得加上 CORS middleware
+app.UseCors("AllowAll");
 
 app.UseAuthentication();
 app.UseAuthorization();
