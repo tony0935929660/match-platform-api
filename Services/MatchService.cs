@@ -10,7 +10,7 @@ public interface IMatchService
 {
     Task<MatchResponse?> CreateMatchAsync(CreateMatchRequest request, int userId);
     Task<MatchResponse?> GetMatchByIdAsync(int id, int? currentUserId = null);
-    Task<IEnumerable<MatchListResponse>> GetMatchesAsync(Area? area = null, DateTime? date = null, string? participationStatus = null, int currentUserId = 0, int pageNumber = 1, int pageSize = 10);
+    Task<IEnumerable<MatchListResponse>> GetMatchesAsync(Area? area = null, DateTime? date = null, string? participationStatus = null, string? keyword = null, Sport? sport = null, int currentUserId = 0, int pageNumber = 1, int pageSize = 10);
     Task<MatchResponse?> UpdateMatchAsync(int id, UpdateMatchRequest request, int userId);
     Task<bool> DeleteMatchAsync(int id, int userId);
     Task<bool> IsMatchOwnerAsync(int matchId, int userId);
@@ -195,11 +195,11 @@ public class MatchService : IMatchService
         }
     }
 
-    public async Task<IEnumerable<MatchListResponse>> GetMatchesAsync(Area? area = null, DateTime? date = null, string? participationStatus = null, int currentUserId = 0, int pageNumber = 1, int pageSize = 10)
+    public async Task<IEnumerable<MatchListResponse>> GetMatchesAsync(Area? area = null, DateTime? date = null, string? participationStatus = null, string? keyword = null, Sport? sport = null, int currentUserId = 0, int pageNumber = 1, int pageSize = 10)
     {
         try
         {
-            _logger.LogInformation($"MatchService.GetMatchesAsync called with: area={area}, date={date}, participationStatus={participationStatus}, currentUserId={currentUserId}");
+            _logger.LogInformation($"MatchService.GetMatchesAsync called with: area={area}, date={date}, participationStatus={participationStatus}, keyword={keyword}, sport={sport}, currentUserId={currentUserId}");
 
             var query = _context.Matches
                 .Include(m => m.Participants)
@@ -224,6 +224,22 @@ public class MatchService : IMatchService
                 query = query.Where(m => m.DateTime.Date == targetDate);
                 var dateCount = await query.CountAsync();
                 _logger.LogInformation($"After date filter ({targetDate}): {dateCount}");
+            }
+
+            // 新增：關鍵字篩選（搜尋 Name 欄位）
+            if (!string.IsNullOrWhiteSpace(keyword))
+            {
+                query = query.Where(m => m.Name.Contains(keyword));
+                var keywordCount = await query.CountAsync();
+                _logger.LogInformation($"After keyword filter ({keyword}): {keywordCount}");
+            }
+
+            // 新增：運動類型篩選
+            if (sport.HasValue)
+            {
+                query = query.Where(m => m.Sport == sport.Value);
+                var sportCount = await query.CountAsync();
+                _logger.LogInformation($"After sport filter ({sport}): {sportCount}");
             }
 
             // 參與狀態篩選（現在 currentUserId 一定有值）

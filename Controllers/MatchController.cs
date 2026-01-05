@@ -112,6 +112,8 @@ public class MatchController : ControllerBase
         [FromQuery] Area? area = null,
         [FromQuery] DateTime? date = null,
         [FromQuery] string? participationStatus = null, // "joined", "not-joined", null (all)
+        [FromQuery] string? keyword = null,
+        [FromQuery] Sport? sport = null,
         [FromQuery] int pageNumber = 1,
         [FromQuery] int pageSize = 10)
     {
@@ -131,7 +133,7 @@ public class MatchController : ControllerBase
                 }
             }
 
-            var result = await _matchService.GetMatchesAsync(area, date, participationStatus, currentUserId, pageNumber, pageSize);
+            var result = await _matchService.GetMatchesAsync(area, date, participationStatus, keyword, sport, currentUserId, pageNumber, pageSize);
 
             return Ok(new
             {
@@ -145,7 +147,9 @@ public class MatchController : ControllerBase
                     {
                         area,
                         date = date?.ToString("yyyy-MM-dd"),
-                        participationStatus
+                        participationStatus,
+                        keyword,
+                        sport
                     }
                 }
             });
