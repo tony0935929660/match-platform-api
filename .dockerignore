@@ -1,27 +1,10 @@
-# Ignore git files
-.git
-.gitignore
-
-# Ignore build outputs
-bin/
-obj/
-
-# Ignore development files
-.vs/
-.vscode/
-
-# Ignore temporary files
-*.tmp
-*.swp
-*~
-
-# Ignore documentation
-README.md
-*.md
-
-# Ignore docker files
-Dockerfile
-.dockerignore
-
-# Ignore development settings that shouldn't be in container
-appsettings.Development.json
+**/.vscode
+**/bin
+**/obj
+**/.git
+**/.gitignore
+**/.dockerignore
+**/docker-compose*
+**/*.md
+**/appsettings.Development.json
+**/appsettings.Production.json

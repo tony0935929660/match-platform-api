@@ -21,6 +21,9 @@ public class GroupMember
     [Required(ErrorMessage = "加入時間為必填")]
     public DateTime JoinedAt { get; set; } = DateTime.UtcNow;
 
+    [Required(ErrorMessage = "建立時間為必填")]
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
     [Required(ErrorMessage = "更新時間為必填")]
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
