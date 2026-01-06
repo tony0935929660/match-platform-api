@@ -1,0 +1,44 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/azure-sql-edge:latest
+    platform: linux/arm64  # 支持 Mac ARM 架构
+    container_name: match-platform-sqlserver
+    environment:
+      - ACCEPT_EULA=1
+      - MSSQL_SA_PASSWORD=Tony1234!
+    ports:
+      - "1444:1433"  # 使用 1444 端口映射到容器内的 1433 端口
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    networks:
+      - match-platform-network
+    healthcheck:
+      test: ["CMD-SHELL", "timeout 1 bash -c '</dev/tcp/localhost/1433' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: match-platform-api
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Local
+      - ASPNETCORE_URLS=http://+:8080
+    ports:
+      - "8888:8080"  # 将容器的 8080 映射到主机的 8888
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    networks:
+      - match-platform-network
+    restart: unless-stopped
+
+networks:
+  match-platform-network:
+    driver: bridge
+
+volumes:
+  sqlserver_data:

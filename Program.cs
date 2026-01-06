@@ -145,7 +145,7 @@ builder.Services.AddCors(options =>
 var app = builder.Build();
 
 // 測試環境啟用 Swagger,正式環境也可選擇性啟用
-if (app.Environment.IsDevelopment() || app.Environment.IsStaging() || app.Environment.IsProduction())
+if (app.Environment.IsDevelopment() || app.Environment.IsStaging() || app.Environment.IsProduction() || app.Environment.EnvironmentName == "Local")
 {
     app.UseSwagger();
     app.UseSwaggerUI(c =>
