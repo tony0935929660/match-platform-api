@@ -8,6 +8,7 @@ namespace MatchPlatformApi.Services;
 public interface IAuthService
 {
     Task<AuthResponse?> LoginWithLineAsync(string accessToken);
+    Task<AuthResponse?> TestLoginAsync(int? userId, string? lineId);
 }
 
 public class AuthService : IAuthService
@@ -100,6 +101,67 @@ public class AuthService : IAuthService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error occurred during LINE login process");
+            return null;
+        }
+    }
+
+    public async Task<AuthResponse?> TestLoginAsync(int? userId, string? lineId)
+    {
+        try
+        {
+            User? user = null;
+
+            // 根據 UserId 或 LineId 查詢用戶
+            if (userId.HasValue)
+            {
+                user = await _context.Users.FirstOrDefaultAsync(u => u.Id == userId.Value);
+            }
+            else if (!string.IsNullOrWhiteSpace(lineId))
+            {
+                user = await _context.Users.FirstOrDefaultAsync(u => u.LineId == lineId);
+            }
+
+            if (user == null)
+            {
+                _logger.LogWarning("Test login failed: User not found (UserId: {UserId}, LineId: {LineId})", userId, lineId);
+                return null;
+            }
+
+            // 更新登入時間
+            user.UpdatedAt = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+
+            // 查詢關聯的merchant資料
+            var merchant = await _context.Merchants
+                .FirstOrDefaultAsync(m => m.UserId == user.Id);
+
+            MerchantDto? merchantDto = null;
+            if (merchant != null)
+            {
+                merchantDto = new MerchantDto
+                {
+                    Id = merchant.Id,
+                    UserId = merchant.UserId,
+                    BusinessName = merchant.BusinessName,
+                    Address = merchant.Address,
+                    Phone = merchant.Phone,
+                    StoreImage = merchant.StoreImage,
+                    Status = merchant.Status,
+                    ReviewNote = merchant.ReviewNote,
+                    CreatedAt = merchant.CreatedAt,
+                    UpdatedAt = merchant.UpdatedAt
+                };
+            }
+
+            var token = _jwtService.GenerateToken(user);
+
+            _logger.LogInformation("Test login successful for user: {UserId} ({Name})", user.Id, user.Name ?? user.LineName);
+
+            return new AuthResponse(token, user, merchantDto);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error occurred during test login process");
             return null;
         }
     }

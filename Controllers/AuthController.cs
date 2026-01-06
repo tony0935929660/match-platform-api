@@ -13,11 +13,13 @@ public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
     private readonly ILogger<AuthController> _logger;
+    private readonly IConfiguration _configuration;
 
-    public AuthController(IAuthService authService, ILogger<AuthController> logger)
+    public AuthController(IAuthService authService, ILogger<AuthController> logger, IConfiguration configuration)
     {
         _authService = authService;
         _logger = logger;
+        _configuration = configuration;
     }
 
     [HttpPost("line-login")]
@@ -53,6 +55,53 @@ public class AuthController : ControllerBase
         {
             _logger.LogError(ex, "Error during LINE login");
             return StatusCode(500, new { message = "Internal server error occurred during login" });
+        }
+    }
+
+    /// <summary>
+    /// 測試登入端點 - 僅在開發環境使用
+    /// </summary>
+    [HttpPost("test-login")]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> TestLogin([FromBody] TestLoginDto request)
+    {
+        // 只在開發環境允許使用
+        var environment = _configuration["ASPNETCORE_ENVIRONMENT"] ?? "Production";
+        if (environment != "Development" && environment != "Local")
+        {
+            _logger.LogWarning("Test login attempted in non-development environment: {Environment}", environment);
+            return StatusCode(403, new { message = "Test login is only available in development environment" });
+        }
+
+        if (request.UserId == null && string.IsNullOrWhiteSpace(request.LineId))
+        {
+            return BadRequest(new { message = "UserId or LineId is required" });
+        }
+
+        try
+        {
+            var result = await _authService.TestLoginAsync(request.UserId, request.LineId);
+            
+            if (result == null)
+            {
+                return BadRequest(new { message = "User not found" });
+            }
+
+            _logger.LogInformation("Test login successful for user: {UserId}", result.User.Id);
+            
+            return Ok(new
+            {
+                success = true,
+                message = "Test login successful",
+                data = result
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error during test login");
+            return StatusCode(500, new { message = "Internal server error occurred during test login" });
         }
     }
 }

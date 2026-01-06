@@ -1,5 +1,27 @@
 @MatchPlatformApi_HostAddress = http://localhost:5115
 
+###
+
+# 測試登入 - 使用 User ID (僅限開發環境)
+POST {{MatchPlatformApi_HostAddress}}/api/auth/test-login
+Content-Type: application/json
+
+{
+  "userId": 1
+}
+
+###
+
+# 測試登入 - 使用 LINE ID (僅限開發環境)
+POST {{MatchPlatformApi_HostAddress}}/api/auth/test-login
+Content-Type: application/json
+
+{
+  "lineId": "U1234567890abcdef1234567890abcdef"
+}
+
+###
+
 # Weather API (for testing)
 GET {{MatchPlatformApi_HostAddress}}/weatherforecast/
 Accept: application/json
