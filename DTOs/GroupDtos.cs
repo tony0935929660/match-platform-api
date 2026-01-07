@@ -71,6 +71,7 @@ public record GroupResponse
 {
     public int Id { get; init; }
     public string Name { get; init; } = string.Empty;
+    public string PublicId { get; init; } = string.Empty;
     public Sport Sport { get; init; }
     public string? Description { get; init; }
     public string? Court { get; init; }
@@ -103,8 +104,13 @@ public record InviteMemberRequest
 {
     [Required(ErrorMessage = "使用者 ID 為必填")]
     public int UserId { get; init; }
+}
 
-    public GroupRole Role { get; init; } = GroupRole.Member;
+public record JoinGroupByPublicIdRequest
+{
+    [Required(ErrorMessage = "Public ID 為必填")]
+    [StringLength(6, MinimumLength = 6, ErrorMessage = "Public ID 必須為 6 碼")]
+    public required string PublicId { get; init; }
 }
 
 public record UpdateMemberRoleRequest

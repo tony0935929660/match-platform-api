@@ -49,9 +49,10 @@ public class AuthService : IAuthService
 
             if (existingUser == null)
             {
-                // 生成唯一的 PublicId
+                // 生成唯一的 8 碼 PublicId
                 var publicId = await PublicIdGenerator.GenerateUniqueAsync(
-                    async (id) => await _context.Users.AnyAsync(u => u.PublicId == id)
+                    async (id) => await _context.Users.AnyAsync(u => u.PublicId == id),
+                    length: 8
                 );
 
                 user = new User

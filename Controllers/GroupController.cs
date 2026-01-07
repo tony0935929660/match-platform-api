@@ -6,6 +6,7 @@ using MatchPlatformApi.DTOs;
 using MatchPlatformApi.Models;
 using MatchPlatformApi.Enums;
 using MatchPlatformApi.Extensions;
+using MatchPlatformApi.Helpers;
 using System.Security.Claims;
 
 namespace MatchPlatformApi.Controllers;
@@ -65,10 +66,17 @@ public class GroupController : ControllerBase
         {
             var userId = GetCurrentUserId();
 
+            // 生成唯一的 6 碼 PublicId
+            var publicId = await PublicIdGenerator.GenerateUniqueAsync(
+                async (id) => await _context.Groups.AnyAsync(g => g.PublicId == id),
+                length: 6
+            );
+
             // 建立球團
             var group = new Group
             {
                 Name = request.Name,
+                PublicId = publicId,
                 Sport = request.Sport,
                 Description = request.Description,
                 Court = request.Court,
@@ -92,12 +100,14 @@ public class GroupController : ControllerBase
             _context.GroupMembers.Add(groupMember);
             await _context.SaveChangesAsync();
 
-            _logger.LogInformation("Group created: {GroupId} by user {UserId}", group.Id, userId);
+            _logger.LogInformation("Group created: {GroupId}, PublicId: {PublicId} by user {UserId}", 
+                group.Id, publicId, userId);
 
             var response = new GroupResponse
             {
                 Id = group.Id,
                 Name = group.Name,
+                PublicId = group.PublicId,
                 Sport = group.Sport,
                 Description = group.Description,
                 Court = group.Court,
@@ -203,6 +213,7 @@ public class GroupController : ControllerBase
             {
                 Id = group.Id,
                 Name = group.Name,
+                PublicId = group.PublicId,
                 Sport = group.Sport,
                 Description = group.Description,
                 Court = group.Court,
@@ -278,6 +289,7 @@ public class GroupController : ControllerBase
             {
                 Id = group.Id,
                 Name = group.Name,
+                PublicId = group.PublicId,
                 Sport = group.Sport,
                 Description = group.Description,
                 Court = group.Court,
@@ -451,12 +463,12 @@ public class GroupController : ControllerBase
                 return Conflict(new { message = "該使用者已經是球團成員" });
             }
 
-            // 加入成員
+            // 加入成員（固定為 Member 角色）
             var groupMember = new GroupMember
             {
                 GroupId = groupId,
                 UserId = request.UserId,
-                Role = request.Role
+                Role = GroupRole.Member
             };
 
             _context.GroupMembers.Add(groupMember);
@@ -491,6 +503,95 @@ public class GroupController : ControllerBase
         {
             _logger.LogError(ex, "Error inviting member to group {GroupId}", groupId);
             return StatusCode(500, new { message = "邀請成員時發生錯誤" });
+        }
+    }
+
+    /// <summary>
+    /// 透過 PublicId 加入球團（用戶自己加入，不需管理員邀請）
+    /// </summary>
+    [HttpPost("join")]
+    [ProducesResponseType(typeof(object), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> JoinGroupByPublicId([FromBody] JoinGroupByPublicIdRequest request)
+    {
+        try
+        {
+            var userId = GetCurrentUserId();
+
+            // 透過 PublicId 尋找球團
+            var group = await _context.Groups
+                .FirstOrDefaultAsync(g => g.PublicId == request.PublicId);
+            
+            if (group == null)
+            {
+                return NotFound(new { message = "找不到該球團，請確認邀請碼是否正確" });
+            }
+
+            // 檢查是否已經是成員
+            var existingMember = await _context.GroupMembers
+                .FirstOrDefaultAsync(gm => gm.GroupId == group.Id && gm.UserId == userId);
+            
+            if (existingMember != null)
+            {
+                return Conflict(new { message = "您已經是該球團的成員" });
+            }
+
+            // 加入成員（自動成為 Member）
+            var groupMember = new GroupMember
+            {
+                GroupId = group.Id,
+                UserId = userId,
+                Role = GroupRole.Member
+            };
+
+            _context.GroupMembers.Add(groupMember);
+            await _context.SaveChangesAsync();
+
+            _logger.LogInformation("User {UserId} joined group {GroupId} via PublicId {PublicId}", 
+                userId, group.Id, request.PublicId);
+
+            // 查詢用戶資料
+            var user = await _context.Users.FindAsync(userId);
+
+            var response = new GroupMemberResponse
+            {
+                UserId = userId,
+                UserName = user?.Name ?? user?.LineName ?? "未設定",
+                LineName = user?.LineName,
+                Phone = user?.Phone,
+                Email = user?.Email,
+                Role = GroupRole.Member,
+                JoinedAt = groupMember.JoinedAt
+            };
+
+            return CreatedAtAction(nameof(GetGroupMembers), new { groupId = group.Id }, new
+            {
+                success = true,
+                message = "成功加入球團",
+                data = new
+                {
+                    group = new
+                    {
+                        id = group.Id,
+                        name = group.Name,
+                        sport = group.Sport
+                    },
+                    member = response
+                }
+            });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Unauthorized(new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error joining group by PublicId");
+            return StatusCode(500, new { message = "加入球團時發生錯誤" });
         }
     }
 

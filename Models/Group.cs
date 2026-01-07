@@ -13,6 +13,10 @@ public class Group
     public required string Name { get; set; }
 
     [Required]
+    [StringLength(6, MinimumLength = 6, ErrorMessage = "Public ID 必須為 6 碼")]
+    public string PublicId { get; set; } = string.Empty;
+
+    [Required]
     public required Sport Sport { get; set; }
 
     [StringLength(1000, ErrorMessage = "描述不可超過 1000 字元")]
