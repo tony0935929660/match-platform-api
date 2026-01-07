@@ -397,3 +397,6 @@ logs/
 # 暫存檔案
 temp/
 tmp/
+
+# Azure Container App 配置（包含敏感資訊）
+containerapp-update.yaml
