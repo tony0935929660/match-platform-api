@@ -3,6 +3,7 @@ using MatchPlatformApi.Data;
 using MatchPlatformApi.Models;
 using MatchPlatformApi.DTOs;
 using MatchPlatformApi.Enums;
+using MatchPlatformApi.Helpers;
 using MatchPlatformApi.Extensions;
 
 namespace MatchPlatformApi.Services;
@@ -66,8 +67,8 @@ public class MatchService : IMatchService
                 Area = request.Area,
                 Sport = request.Sport,
                 Address = request.Address,
-                DateTime = request.DateTime,
-                EndDateTime = request.EndDateTime,
+                DateTime = TimeZoneHelper.ConvertToUtc(request.DateTime),      // 前端傳來台北時間，轉為 UTC 儲存
+                EndDateTime = TimeZoneHelper.ConvertToUtc(request.EndDateTime), // 前端傳來台北時間，轉為 UTC 儲存
                 Price = request.Price,
                 Unit = request.Unit,
                 GroupId = request.GroupId,
@@ -369,10 +370,10 @@ public class MatchService : IMatchService
                 match.Address = request.Address;
             
             if (request.DateTime.HasValue)
-                match.DateTime = request.DateTime.Value;
+                match.DateTime = TimeZoneHelper.ConvertToUtc(request.DateTime.Value);  // 前端傳來台北時間，轉為 UTC
             
             if (request.EndDateTime.HasValue)
-                match.EndDateTime = request.EndDateTime.Value;
+                match.EndDateTime = TimeZoneHelper.ConvertToUtc(request.EndDateTime.Value);  // 前端傳來台北時間，轉為 UTC
             
             if (request.Price.HasValue)
                 match.Price = request.Price.Value;

@@ -5,6 +5,7 @@ using MatchPlatformApi.Data;
 using MatchPlatformApi.DTOs;
 using MatchPlatformApi.Models;
 using MatchPlatformApi.Enums;
+using MatchPlatformApi.Helpers;
 using MatchPlatformApi.Extensions;
 using System.Security.Claims;
 using System.ComponentModel;
@@ -96,9 +97,9 @@ public class GroupPaymentController : ControllerBase
                 PaymentType = request.PaymentType,
                 Amount = request.Amount,
                 Remark = request.Remark,
-                PaymentDate = request.PaymentDate,
-                StartDate = request.StartDate,
-                EndDate = request.EndDate,
+                PaymentDate = TimeZoneHelper.ConvertToUtc(request.PaymentDate),  // 前端傳來台北時間，轉為 UTC
+                StartDate = request.StartDate.HasValue ? TimeZoneHelper.ConvertToUtc(request.StartDate.Value) : null,
+                EndDate = request.EndDate.HasValue ? TimeZoneHelper.ConvertToUtc(request.EndDate.Value) : null,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
@@ -285,9 +286,9 @@ public class GroupPaymentController : ControllerBase
             record.PaymentType = request.PaymentType;
             record.Amount = request.Amount;
             record.Remark = request.Remark;
-            record.PaymentDate = request.PaymentDate;
-            record.StartDate = request.StartDate;
-            record.EndDate = request.EndDate;
+            record.PaymentDate = TimeZoneHelper.ConvertToUtc(request.PaymentDate);  // 前端傳來台北時間，轉為 UTC
+            record.StartDate = request.StartDate.HasValue ? TimeZoneHelper.ConvertToUtc(request.StartDate.Value) : null;
+            record.EndDate = request.EndDate.HasValue ? TimeZoneHelper.ConvertToUtc(request.EndDate.Value) : null;
             record.UpdatedAt = DateTime.UtcNow;
 
             await _context.SaveChangesAsync();
