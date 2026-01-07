@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using MatchPlatformApi.Data;
 using MatchPlatformApi.DTOs;
 using MatchPlatformApi.Models;
+using MatchPlatformApi.Extensions;
 
 namespace MatchPlatformApi.Services;
 
@@ -42,8 +43,8 @@ public class UserService : IUserService
                 user.Phone,
                 user.Email,
                 user.IsAdmin,
-                user.CreatedAt,
-                user.UpdatedAt
+                user.CreatedAt.ToTaipeiTime(),
+                user.UpdatedAt.ToTaipeiTime()
             );
         }
         catch (Exception ex)
@@ -85,8 +86,8 @@ public class UserService : IUserService
                 user.Phone,
                 user.Email,
                 user.IsAdmin,
-                user.CreatedAt,
-                user.UpdatedAt
+                user.CreatedAt.ToTaipeiTime(),
+                user.UpdatedAt.ToTaipeiTime()
             );
         }
         catch (Exception ex)
@@ -131,8 +132,8 @@ public class UserService : IUserService
                 user.Phone,
                 user.Email,
                 user.IsAdmin,
-                user.CreatedAt,
-                user.UpdatedAt
+                user.CreatedAt.ToTaipeiTime(),
+                user.UpdatedAt.ToTaipeiTime()
             );
         }
         catch (Exception ex)

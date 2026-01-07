@@ -3,6 +3,7 @@ using MatchPlatformApi.Data;
 using MatchPlatformApi.Models;
 using MatchPlatformApi.DTOs;
 using MatchPlatformApi.Enums;
+using MatchPlatformApi.Extensions;
 
 namespace MatchPlatformApi.Services;
 
@@ -115,8 +116,8 @@ public class MatchService : IMatchService
                 match.Area,
                 match.Sport,
                 match.Address,
-                match.DateTime,
-                match.EndDateTime,
+                match.DateTime.ToTaipeiTime(),
+                match.EndDateTime.ToTaipeiTime(),
                 match.Price,
                 match.Unit,
                 match.GroupId,
@@ -128,8 +129,8 @@ public class MatchService : IMatchService
                 match.IsGuestPlayerAllowed,
                 match.GuestPlayerJoinBeforeStartMinutes,
                 match.IsScoreRecordEnabled,
-                match.CreatedAt,
-                match.UpdatedAt,
+                match.CreatedAt.ToTaipeiTime(),
+                match.UpdatedAt.ToTaipeiTime(),
                 Role.Host  // 創建者自動成為Host
             );
         }
@@ -178,8 +179,8 @@ public class MatchService : IMatchService
                 match.Area,
                 match.Sport,
                 match.Address,
-                match.DateTime,
-                match.EndDateTime,
+                match.DateTime.ToTaipeiTime(),
+                match.EndDateTime.ToTaipeiTime(),
                 match.Price,
                 match.Unit,
                 match.GroupId,
@@ -191,8 +192,8 @@ public class MatchService : IMatchService
                 match.IsGuestPlayerAllowed,
                 match.GuestPlayerJoinBeforeStartMinutes,
                 match.IsScoreRecordEnabled,
-                match.CreatedAt,
-                match.UpdatedAt,
+                match.CreatedAt.ToTaipeiTime(),
+                match.UpdatedAt.ToTaipeiTime(),
                 userRole
             );
         }
@@ -320,8 +321,8 @@ public class MatchService : IMatchService
                     m.MinGrade,
                     m.Price,
                     m.Unit,
-                    m.DateTime,
-                    m.EndDateTime,
+                    m.DateTime.ToTaipeiTime(),
+                    m.EndDateTime.ToTaipeiTime(),
                     m.Remark,
                     m.RequiredPeople,
                     m.GroupId,
@@ -416,8 +417,8 @@ public class MatchService : IMatchService
                 match.Area,
                 match.Sport,
                 match.Address,
-                match.DateTime,
-                match.EndDateTime,
+                match.DateTime.ToTaipeiTime(),
+                match.EndDateTime.ToTaipeiTime(),
                 match.Price,
                 match.Unit,
                 match.GroupId,
@@ -429,8 +430,8 @@ public class MatchService : IMatchService
                 match.IsGuestPlayerAllowed,
                 match.GuestPlayerJoinBeforeStartMinutes,
                 match.IsScoreRecordEnabled,
-                match.CreatedAt,
-                match.UpdatedAt,
+                match.CreatedAt.ToTaipeiTime(),
+                match.UpdatedAt.ToTaipeiTime(),
                 Role.Host  // 能更新的用戶必定是Host
             );
         }
@@ -659,7 +660,7 @@ public class MatchService : IMatchService
                 p.User.Name ?? p.User.LineName ?? "",  // 優先使用自定義名稱，否則使用 LINE 名稱
                 p.User.Phone,
                 p.Role,
-                p.CreatedAt
+                p.CreatedAt.ToTaipeiTime()
             ));
         }
         catch (Exception ex)
