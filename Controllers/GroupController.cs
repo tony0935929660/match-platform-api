@@ -139,15 +139,15 @@ public class GroupController : ControllerBase
         {
             var userId = GetCurrentUserId();
 
-            var groups = await _context.Groups
-                .Select(g => new
+            // 只查詢使用者已加入的球團
+            var groups = await _context.GroupMembers
+                .Include(gm => gm.Group)
+                .Where(gm => gm.UserId == userId && gm.Group != null)
+                .Select(gm => new
                 {
-                    Group = g,
-                    MemberCount = _context.GroupMembers.Count(gm => gm.GroupId == g.Id),
-                    MyRole = _context.GroupMembers
-                        .Where(gm => gm.GroupId == g.Id && gm.UserId == userId)
-                        .Select(gm => (GroupRole?)gm.Role)
-                        .FirstOrDefault()
+                    Group = gm.Group!,
+                    MemberCount = _context.GroupMembers.Count(m => m.GroupId == gm.GroupId),
+                    MyRole = gm.Role
                 })
                 .ToListAsync();
 
