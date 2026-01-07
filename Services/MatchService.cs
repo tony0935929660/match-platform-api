@@ -207,54 +207,46 @@ public class MatchService : IMatchService
     {
         try
         {
-            _logger.LogInformation($"MatchService.GetMatchesAsync called with: area={area}, date={date}, participationStatus={participationStatus}, keyword={keyword}, sport={sport}, currentUserId={currentUserId}");
+            _logger.LogInformation(
+                "GetMatchesAsync called with: area={Area}, date={Date}, participationStatus={ParticipationStatus}, keyword={Keyword}, sport={Sport}, userId={UserId}, page={PageNumber}, pageSize={PageSize}",
+                area, date, participationStatus, keyword, sport, currentUserId, pageNumber, pageSize);
 
+            // 優化 1: 一次性 Eager Loading 所有需要的資料，加上 AsNoTracking 提升效能
             var query = _context.Matches
                 .Include(m => m.Participants)
-                .ThenInclude(p => p.User)
+                    .ThenInclude(p => p.User)
                 .Include(m => m.Group)
+                .AsNoTracking()
                 .AsQueryable();
 
-            // 取得初始資料數量
-            var initialCount = await query.CountAsync();
-            _logger.LogInformation($"Initial match count: {initialCount}");
-
+            // 地區篩選
             if (area.HasValue)
             {
                 query = query.Where(m => m.Area == area.Value);
-                var areaCount = await query.CountAsync();
-                _logger.LogInformation($"After area filter ({area}): {areaCount}");
             }
 
+            // 日期篩選
             if (date.HasValue)
             {
                 var targetDate = date.Value.Date;
                 query = query.Where(m => m.DateTime.Date == targetDate);
-                var dateCount = await query.CountAsync();
-                _logger.LogInformation($"After date filter ({targetDate}): {dateCount}");
             }
 
-            // 新增：關鍵字篩選（搜尋 Name 欄位）
+            // 關鍵字篩選（搜尋 Name 欄位）
             if (!string.IsNullOrWhiteSpace(keyword))
             {
                 query = query.Where(m => m.Name.Contains(keyword));
-                var keywordCount = await query.CountAsync();
-                _logger.LogInformation($"After keyword filter ({keyword}): {keywordCount}");
             }
 
-            // 新增：運動類型篩選
+            // 運動類型篩選
             if (sport.HasValue)
             {
                 query = query.Where(m => m.Sport == sport.Value);
-                var sportCount = await query.CountAsync();
-                _logger.LogInformation($"After sport filter ({sport}): {sportCount}");
             }
 
-            // 參與狀態篩選（現在 currentUserId 一定有值）
+            // 參與狀態篩選
             if (!string.IsNullOrEmpty(participationStatus))
             {
-                _logger.LogInformation($"Applying participation filter: {participationStatus} for user {currentUserId}");
-                
                 if (participationStatus == "joined")
                 {
                     // 只顯示已參與的揪團
@@ -265,71 +257,79 @@ public class MatchService : IMatchService
                     // 只顯示未參與的揪團
                     query = query.Where(m => !m.Participants.Any(p => p.UserId == currentUserId));
                 }
-                
-                var participationCount = await query.CountAsync();
-                _logger.LogInformation($"After participation filter ({participationStatus}): {participationCount}");
-            }
-            else
-            {
-                _logger.LogInformation($"No participation filter applied");
-            }
+            }        // 顯示未來的揪團 + 正在執行中的揪團（尚未結束的）
+            
+            var now = DateTime.UtcNow;
+            query = query.Where(m => m.EndDateTime > now);
 
-            query = query.Where(m => m.DateTime > DateTime.UtcNow);
-            var futureCount = await query.CountAsync();
-            _logger.LogInformation($"After future date filter: {futureCount}");
+            // 優化 2: 將權限檢查整合到 LINQ 查詢中，避免 N+1 問題
+            // 先取得使用者的球團成員資格（只查詢一次）
+            var userGroupIds = await _context.GroupMembers
+                .Where(gm => gm.UserId == currentUserId)
+                .Select(gm => gm.GroupId)
+                .ToListAsync();
 
+            // 整合權限檢查到主查詢
+            // 權限邏輯：
+            // 1. 沒有 GroupId 的揪團 -> 所有人可見
+            // 2. 有 GroupId 的揪團 -> 只有球團成員可見
+            // 3. 允許臨打且已到開放時間 -> 非成員也可見
+            query = query.Where(m => 
+                // 條件1: 沒有 GroupId（公開揪團）
+                !m.GroupId.HasValue 
+                ||
+                // 條件2: 使用者是球團成員
+                userGroupIds.Contains(m.GroupId.Value)
+                ||
+                // 條件3: 允許臨打且已到開放時間
+                (m.IsGuestPlayerAllowed == true 
+                 && m.GuestPlayerJoinBeforeStartMinutes.HasValue
+                 && DateTime.UtcNow >= m.DateTime.AddMinutes(-m.GuestPlayerJoinBeforeStartMinutes.Value))
+            );
+
+            // 排序、分頁並執行查詢（只執行一次資料庫查詢）
             var matches = await query
                 .OrderBy(m => m.DateTime)
                 .Skip((pageNumber - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync();
 
-            // 過濾出使用者可以看到的 match
-            var visibleMatches = new List<Match>();
-            foreach (var match in matches)
-            {
-                if (await CanUserViewMatchAsync(match, currentUserId))
-                {
-                    visibleMatches.Add(match);
-                }
-            }
+            _logger.LogInformation("Found {Count} matches after filtering and pagination", matches.Count);
 
-            return visibleMatches.Select(m => 
+            // 優化 3: 在記憶體中處理資料映射（不需要額外查詢）
+            return matches.Select(m => 
             {
                 var host = m.Participants.FirstOrDefault(p => p.Role == Role.Host);
                 var participants = m.Participants.Where(p => p.Role == Role.Participant).ToList();
                 
-                // 查詢當前用戶在此牌局的角色
-                Role? userRole = null;
-                if (currentUserId > 0)
-                {
-                    var currentUserParticipant = m.Participants.FirstOrDefault(p => p.UserId == currentUserId);
-                    userRole = currentUserParticipant?.Role;
-                }
+                // 查詢當前用戶角色（已在記憶體中，不需要額外查詢）
+                Role? userRole = m.Participants
+                    .FirstOrDefault(p => p.UserId == currentUserId)
+                    ?.Role;
 
                 return new MatchListResponse(
                     m.Id,
-                    m.Name,           // 0. 牌局名稱
-                    m.Court,           // 1. 場地
-                    m.Area,            // 2. 地區
-                    m.Sport,           // 3. 運動類型
-                    m.Address,         // 4. 地址
-                    host?.User?.Name ?? host?.User?.LineName ?? "Unknown", // 5. 揪團人名字
-                    participants.Select(p => p.User?.Name ?? p.User?.LineName ?? "Unknown").ToList(), // 6. 參與者名字列表
-                    m.MaxGrade,       // 7. 最高等級
-                    m.MinGrade,       // 8. 最低等級
-                    m.Price,          // 9. 費用
-                    m.Unit,           // 10. 時間單位
-                    m.DateTime,       // 11. 開始時間
-                    m.EndDateTime,    // 12. 結束時間
-                    m.Remark,         // 13. 備註
-                    m.RequiredPeople, // 14. 需要人數
-                    m.GroupId,        // 15. 球團 ID
-                    m.Group?.Name,    // 16. 球團名稱
-                    m.IsGuestPlayerAllowed, // 17. 是否允許臨打
-                    m.GuestPlayerJoinBeforeStartMinutes, // 18. 臨打可提前加入分鐘數
-                    m.IsScoreRecordEnabled, // 19. 是否啟用比分記錄
-                    userRole          // 20. 當前用戶在此牌局的角色
+                    m.Name,
+                    m.Court,
+                    m.Area,
+                    m.Sport,
+                    m.Address,
+                    host?.User?.Name ?? host?.User?.LineName ?? "Unknown",
+                    participants.Select(p => p.User?.Name ?? p.User?.LineName ?? "Unknown").ToList(),
+                    m.MaxGrade,
+                    m.MinGrade,
+                    m.Price,
+                    m.Unit,
+                    m.DateTime,
+                    m.EndDateTime,
+                    m.Remark,
+                    m.RequiredPeople,
+                    m.GroupId,
+                    m.Group?.Name,
+                    m.IsGuestPlayerAllowed,
+                    m.GuestPlayerJoinBeforeStartMinutes,
+                    m.IsScoreRecordEnabled,
+                    userRole
                 );
             });
         }

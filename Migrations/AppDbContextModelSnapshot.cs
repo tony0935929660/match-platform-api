@@ -197,7 +197,7 @@ namespace MatchPlatformApi.Migrations
                     b.Property<bool?>("IsGuestPlayerAllowed")
                         .HasColumnType("bit");
 
-                    b.Property<bool>("IsScoreRecordEnabled")
+                    b.Property<bool?>("IsScoreRecordEnabled")
                         .HasColumnType("bit");
 
                     b.Property<float?>("MaxGrade")
