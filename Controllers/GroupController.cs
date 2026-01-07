@@ -5,6 +5,7 @@ using MatchPlatformApi.Data;
 using MatchPlatformApi.DTOs;
 using MatchPlatformApi.Models;
 using MatchPlatformApi.Enums;
+using MatchPlatformApi.Extensions;
 using System.Security.Claims;
 
 namespace MatchPlatformApi.Controllers;
@@ -106,8 +107,8 @@ public class GroupController : ControllerBase
                 WebsiteUrl = group.WebsiteUrl,
                 MemberCount = 1,
                 MyRole = GroupRole.Admin,
-                CreatedAt = group.CreatedAt,
-                UpdatedAt = group.UpdatedAt
+                CreatedAt = group.CreatedAt.ToTaipeiTime(),
+                UpdatedAt = group.UpdatedAt.ToTaipeiTime()
             };
 
             return CreatedAtAction(nameof(GetGroup), new { id = group.Id }, new
@@ -158,7 +159,7 @@ public class GroupController : ControllerBase
                 Description = g.Group.Description,
                 MemberCount = g.MemberCount,
                 MyRole = g.MyRole,
-                CreatedAt = g.Group.CreatedAt
+                CreatedAt = g.Group.CreatedAt.ToTaipeiTime()
             }).ToList();
 
             return Ok(new
@@ -211,8 +212,8 @@ public class GroupController : ControllerBase
                 WebsiteUrl = group.WebsiteUrl,
                 MemberCount = memberCount,
                 MyRole = myRole,
-                CreatedAt = group.CreatedAt,
-                UpdatedAt = group.UpdatedAt
+                CreatedAt = group.CreatedAt.ToTaipeiTime(),
+                UpdatedAt = group.UpdatedAt.ToTaipeiTime()
             };
 
             return Ok(new
@@ -286,8 +287,8 @@ public class GroupController : ControllerBase
                 WebsiteUrl = group.WebsiteUrl,
                 MemberCount = memberCount,
                 MyRole = GroupRole.Admin,
-                CreatedAt = group.CreatedAt,
-                UpdatedAt = group.UpdatedAt
+                CreatedAt = group.CreatedAt.ToTaipeiTime(),
+                UpdatedAt = group.UpdatedAt.ToTaipeiTime()
             };
 
             return Ok(new
@@ -388,7 +389,7 @@ public class GroupController : ControllerBase
                     Phone = gm.User.Phone,
                     Email = gm.User.Email,
                     Role = gm.Role,
-                    JoinedAt = gm.JoinedAt
+                    JoinedAt = gm.JoinedAt.ToTaipeiTime()
                 })
                 .ToListAsync();
 

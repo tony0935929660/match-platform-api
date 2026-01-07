@@ -3,6 +3,7 @@ using MatchPlatformApi.Data;
 using MatchPlatformApi.Models;
 using MatchPlatformApi.DTOs;
 using MatchPlatformApi.Enums;
+using MatchPlatformApi.Extensions;
 
 namespace MatchPlatformApi.Services;
 
@@ -103,8 +104,8 @@ public class MerchantService : IMerchantService
             StoreImage = merchant.StoreImage,
             Status = merchant.Status,
             ReviewNote = merchant.ReviewNote,
-            CreatedAt = merchant.CreatedAt,
-            UpdatedAt = merchant.UpdatedAt,
+            CreatedAt = merchant.CreatedAt.ToTaipeiTime(),
+            UpdatedAt = merchant.UpdatedAt.ToTaipeiTime(),
             UserName = merchant.User?.Name ?? merchant.User?.LineName,  // 優先使用自定義名稱，否則使用 LINE 名稱
             UserEmail = merchant.User?.Email
         };

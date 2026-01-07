@@ -5,6 +5,7 @@ using MatchPlatformApi.Data;
 using MatchPlatformApi.DTOs;
 using MatchPlatformApi.Models;
 using MatchPlatformApi.Enums;
+using MatchPlatformApi.Extensions;
 using System.Security.Claims;
 using System.ComponentModel;
 using System.Reflection;
@@ -117,11 +118,11 @@ public class GroupPaymentController : ControllerBase
                 PaymentTypeDisplay = GetEnumDescription(paymentRecord.PaymentType) ?? paymentRecord.PaymentType.ToString(),
                 Amount = paymentRecord.Amount,
                 Remark = paymentRecord.Remark,
-                PaymentDate = paymentRecord.PaymentDate,
-                StartDate = paymentRecord.StartDate,
-                EndDate = paymentRecord.EndDate,
-                CreatedAt = paymentRecord.CreatedAt,
-                UpdatedAt = paymentRecord.UpdatedAt
+                PaymentDate = paymentRecord.PaymentDate.ToTaipeiTime(),
+                StartDate = paymentRecord.StartDate.ToTaipeiTime(),
+                EndDate = paymentRecord.EndDate.ToTaipeiTime(),
+                CreatedAt = paymentRecord.CreatedAt.ToTaipeiTime(),
+                UpdatedAt = paymentRecord.UpdatedAt.ToTaipeiTime()
             };
 
             return CreatedAtAction(nameof(GetPaymentRecord), new { groupId, id = paymentRecord.Id }, new
@@ -233,11 +234,11 @@ public class GroupPaymentController : ControllerBase
                 PaymentTypeDisplay = GetEnumDescription(record.PaymentType) ?? record.PaymentType.ToString(),
                 Amount = record.Amount,
                 Remark = record.Remark,
-                PaymentDate = record.PaymentDate,
-                StartDate = record.StartDate,
-                EndDate = record.EndDate,
-                CreatedAt = record.CreatedAt,
-                UpdatedAt = record.UpdatedAt
+                PaymentDate = record.PaymentDate.ToTaipeiTime(),
+                StartDate = record.StartDate.ToTaipeiTime(),
+                EndDate = record.EndDate.ToTaipeiTime(),
+                CreatedAt = record.CreatedAt.ToTaipeiTime(),
+                UpdatedAt = record.UpdatedAt.ToTaipeiTime()
             };
 
             return Ok(new
@@ -303,11 +304,11 @@ public class GroupPaymentController : ControllerBase
                 PaymentTypeDisplay = GetEnumDescription(record.PaymentType) ?? record.PaymentType.ToString(),
                 Amount = record.Amount,
                 Remark = record.Remark,
-                PaymentDate = record.PaymentDate,
-                StartDate = record.StartDate,
-                EndDate = record.EndDate,
-                CreatedAt = record.CreatedAt,
-                UpdatedAt = record.UpdatedAt
+                PaymentDate = record.PaymentDate.ToTaipeiTime(),
+                StartDate = record.StartDate.ToTaipeiTime(),
+                EndDate = record.EndDate.ToTaipeiTime(),
+                CreatedAt = record.CreatedAt.ToTaipeiTime(),
+                UpdatedAt = record.UpdatedAt.ToTaipeiTime()
             };
 
             return Ok(new
