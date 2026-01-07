@@ -11,6 +11,10 @@ public class User
     [StringLength(50, ErrorMessage = "LINE ID 長度不可超過 50 字元")]
     public string LineId { get; set; } = string.Empty;
 
+    [Required(ErrorMessage = "Public ID 為必填")]
+    [StringLength(8, MinimumLength = 8, ErrorMessage = "Public ID 必須為 8 碼")]
+    public string PublicId { get; set; } = string.Empty;
+
     [StringLength(100, ErrorMessage = "LINE 顯示名稱長度不可超過 100 字元")]
     public string? LineName { get; set; }
 

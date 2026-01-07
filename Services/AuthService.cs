@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using MatchPlatformApi.Models;
 using MatchPlatformApi.DTOs;
 using MatchPlatformApi.Data;
+using MatchPlatformApi.Helpers;
 
 namespace MatchPlatformApi.Services;
 
@@ -48,11 +49,17 @@ public class AuthService : IAuthService
 
             if (existingUser == null)
             {
+                // 生成唯一的 PublicId
+                var publicId = await PublicIdGenerator.GenerateUniqueAsync(
+                    async (id) => await _context.Users.AnyAsync(u => u.PublicId == id)
+                );
+
                 user = new User
                 {
                     LineId = lineProfile.UserId,
                     LineName = lineProfile.DisplayName,  // LINE 顯示名稱
                     Name = lineProfile.DisplayName,      // 初始設定為 LINE 顯示名稱，用戶可後續修改
+                    PublicId = publicId,
                     CreatedAt = DateTime.UtcNow,
                     UpdatedAt = DateTime.UtcNow
                 };
@@ -60,7 +67,8 @@ public class AuthService : IAuthService
                 _context.Users.Add(user);
                 await _context.SaveChangesAsync();
 
-                _logger.LogInformation("Auto-registered new user with LINE ID: {LineId}", lineProfile.UserId);
+                _logger.LogInformation("Auto-registered new user with LINE ID: {LineId}, PublicId: {PublicId}", 
+                    lineProfile.UserId, publicId);
             }
             else
             {
