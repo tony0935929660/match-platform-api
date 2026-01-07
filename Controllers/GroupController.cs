@@ -448,16 +448,17 @@ public class GroupController : ControllerBase
                 return StatusCode(403, new { message = "只有管理員可以邀請成員" });
             }
 
-            // 檢查被邀請的使用者是否存在
-            var invitedUser = await _context.Users.FindAsync(request.UserId);
+            // 透過 PublicId 尋找被邀請的使用者
+            var invitedUser = await _context.Users
+                .FirstOrDefaultAsync(u => u.PublicId == request.UserPublicId);
             if (invitedUser == null)
             {
-                return NotFound(new { message = "找不到該使用者" });
+                return NotFound(new { message = "找不到該使用者，請確認邀請碼是否正確" });
             }
 
             // 檢查是否已經是成員
             var existingMember = await _context.GroupMembers
-                .FirstOrDefaultAsync(gm => gm.GroupId == groupId && gm.UserId == request.UserId);
+                .FirstOrDefaultAsync(gm => gm.GroupId == groupId && gm.UserId == invitedUser.Id);
             if (existingMember != null)
             {
                 return Conflict(new { message = "該使用者已經是球團成員" });
@@ -467,15 +468,15 @@ public class GroupController : ControllerBase
             var groupMember = new GroupMember
             {
                 GroupId = groupId,
-                UserId = request.UserId,
+                UserId = invitedUser.Id,
                 Role = GroupRole.Member
             };
 
             _context.GroupMembers.Add(groupMember);
             await _context.SaveChangesAsync();
 
-            _logger.LogInformation("User {InvitedUserId} added to group {GroupId} by user {UserId}", 
-                request.UserId, groupId, userId);
+            _logger.LogInformation("User {InvitedUserId} (PublicId: {PublicId}) added to group {GroupId} by user {UserId}", 
+                invitedUser.Id, request.UserPublicId, groupId, userId);
 
             var response = new GroupMemberResponse
             {

@@ -102,8 +102,9 @@ public record GroupListItemResponse
 
 public record InviteMemberRequest
 {
-    [Required(ErrorMessage = "使用者 ID 為必填")]
-    public int UserId { get; init; }
+    [Required(ErrorMessage = "使用者 Public ID 為必填")]
+    [StringLength(8, MinimumLength = 8, ErrorMessage = "使用者 Public ID 必須為 8 碼")]
+    public required string UserPublicId { get; init; }
 }
 
 public record JoinGroupByPublicIdRequest
