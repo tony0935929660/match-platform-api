@@ -34,15 +34,15 @@ public class MatchService : IMatchService
     {
         try
         {
-            // 檢查使用者是否為已通過的商家
-            var merchant = await _context.Merchants
-                .FirstOrDefaultAsync(m => m.UserId == userId && m.Status == MerchantStatus.Approved);
+            // // 檢查使用者是否為已通過的商家
+            // var merchant = await _context.Merchants
+            //     .FirstOrDefaultAsync(m => m.UserId == userId && m.Status == MerchantStatus.Approved);
             
-            if (merchant == null)
-            {
-                _logger.LogWarning("User {UserId} attempted to create match but is not an approved merchant", userId);
-                return null;
-            }
+            // if (merchant == null)
+            // {
+            //     _logger.LogWarning("User {UserId} attempted to create match but is not an approved merchant", userId);
+            //     return null;
+            // }
 
             // 如果指定了 GroupId，檢查使用者是否為該球團成員
             if (request.GroupId.HasValue)
@@ -75,6 +75,8 @@ public class MatchService : IMatchService
                 MinGrade = request.MinGrade,
                 Remark = request.Remark,
                 IsGuestPlayerAllowed = request.IsGuestPlayerAllowed,
+                GuestPlayerJoinBeforeStartMinutes = request.GuestPlayerJoinBeforeStartMinutes,
+                IsScoreRecordEnabled = request.IsScoreRecordEnabled,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
@@ -108,6 +110,7 @@ public class MatchService : IMatchService
 
             return new MatchResponse(
                 match.Id,
+                match.Name,
                 match.Court,
                 match.Area,
                 match.Sport,
@@ -123,6 +126,8 @@ public class MatchService : IMatchService
                 match.MinGrade,
                 match.Remark,
                 match.IsGuestPlayerAllowed,
+                match.GuestPlayerJoinBeforeStartMinutes,
+                match.IsScoreRecordEnabled,
                 match.CreatedAt,
                 match.UpdatedAt,
                 Role.Host  // 創建者自動成為Host
@@ -168,6 +173,7 @@ public class MatchService : IMatchService
 
             return new MatchResponse(
                 match.Id,
+                match.Name,
                 match.Court,
                 match.Area,
                 match.Sport,
@@ -183,6 +189,8 @@ public class MatchService : IMatchService
                 match.MinGrade,
                 match.Remark,
                 match.IsGuestPlayerAllowed,
+                match.GuestPlayerJoinBeforeStartMinutes,
+                match.IsScoreRecordEnabled,
                 match.CreatedAt,
                 match.UpdatedAt,
                 userRole
@@ -301,6 +309,7 @@ public class MatchService : IMatchService
 
                 return new MatchListResponse(
                     m.Id,
+                    m.Name,           // 0. 牌局名稱
                     m.Court,           // 1. 場地
                     m.Area,            // 2. 地區
                     m.Sport,           // 3. 運動類型
@@ -318,7 +327,9 @@ public class MatchService : IMatchService
                     m.GroupId,        // 15. 球團 ID
                     m.Group?.Name,    // 16. 球團名稱
                     m.IsGuestPlayerAllowed, // 17. 是否允許臨打
-                    userRole          // 18. 當前用戶在此牌局的角色
+                    m.GuestPlayerJoinBeforeStartMinutes, // 18. 臨打可提前加入分鐘數
+                    m.IsScoreRecordEnabled, // 19. 是否啟用比分記錄
+                    userRole          // 20. 當前用戶在此牌局的角色
                 );
             });
         }
@@ -340,6 +351,9 @@ public class MatchService : IMatchService
 
             if (!await IsMatchOwnerAsync(id, userId))
                 return null;
+
+            if (!string.IsNullOrEmpty(request.Name))
+                match.Name = request.Name;
 
             if (!string.IsNullOrEmpty(request.Court))
                 match.Court = request.Court;
@@ -379,6 +393,12 @@ public class MatchService : IMatchService
             
             if (request.IsGuestPlayerAllowed.HasValue)
                 match.IsGuestPlayerAllowed = request.IsGuestPlayerAllowed.Value;
+            
+            if (request.GuestPlayerJoinBeforeStartMinutes.HasValue)
+                match.GuestPlayerJoinBeforeStartMinutes = request.GuestPlayerJoinBeforeStartMinutes.Value;
+            
+            if (request.IsScoreRecordEnabled.HasValue)
+                match.IsScoreRecordEnabled = request.IsScoreRecordEnabled.Value;
 
             match.UpdatedAt = DateTime.UtcNow;
 
@@ -391,6 +411,7 @@ public class MatchService : IMatchService
 
             return new MatchResponse(
                 match.Id,
+                match.Name,
                 match.Court,
                 match.Area,
                 match.Sport,
@@ -406,6 +427,8 @@ public class MatchService : IMatchService
                 match.MinGrade,
                 match.Remark,
                 match.IsGuestPlayerAllowed,
+                match.GuestPlayerJoinBeforeStartMinutes,
+                match.IsScoreRecordEnabled,
                 match.CreatedAt,
                 match.UpdatedAt,
                 Role.Host  // 能更新的用戶必定是Host

@@ -19,10 +19,13 @@ public record CreateMatchRequest(
     [Range(1.0, float.MaxValue)] float? MaxGrade = null,
     [Range(1.0, float.MaxValue)] float? MinGrade = null,
     [StringLength(500)] string? Remark = null,
-    bool? IsGuestPlayerAllowed = null
+    bool? IsGuestPlayerAllowed = null,
+    [Range(0, int.MaxValue)] int? GuestPlayerJoinBeforeStartMinutes = null,
+    bool? IsScoreRecordEnabled = null
 );
 
 public record UpdateMatchRequest(
+    [StringLength(100)] string? Name,
     [StringLength(100)] string? Court,
     Area? Area,
     Sport? Sport,
@@ -35,11 +38,14 @@ public record UpdateMatchRequest(
     [Range(1.0, float.MaxValue)] float? MaxGrade,
     [Range(1.0, float.MaxValue)] float? MinGrade,
     [StringLength(500)] string? Remark,
-    bool? IsGuestPlayerAllowed
+    bool? IsGuestPlayerAllowed,
+    [Range(0, int.MaxValue)] int? GuestPlayerJoinBeforeStartMinutes,
+    bool? IsScoreRecordEnabled
 );
 
 public record MatchResponse(
     int Id,
+    string Name,
     string Court,
     Area Area,
     Sport Sport,
@@ -55,6 +61,8 @@ public record MatchResponse(
     float? MinGrade,
     string? Remark,
     bool? IsGuestPlayerAllowed,
+    int? GuestPlayerJoinBeforeStartMinutes,
+    bool? IsScoreRecordEnabled,
     DateTime CreatedAt,
     DateTime UpdatedAt,
     Role? UserRole = null  // 當前用戶在此牌局的角色
@@ -62,6 +70,7 @@ public record MatchResponse(
 
 public record MatchListResponse(
     int Id,
+    string Name,            // 0. 牌局名稱
     string Court,           // 1. 場地
     Area Area,              // 2. 地區
     Sport Sport,            // 3. 運動類型
@@ -79,7 +88,9 @@ public record MatchListResponse(
     int? GroupId,          // 15. 球團 ID
     string? GroupName,     // 16. 球團名稱
     bool? IsGuestPlayerAllowed, // 17. 是否允許臨打
-    Role? UserRole = null  // 18. 當前用戶在此牌局的角色
+    int? GuestPlayerJoinBeforeStartMinutes, // 18. 臨打可提前加入分鐘數
+    bool? IsScoreRecordEnabled, // 19. 是否啟用比分記錄
+    Role? UserRole = null  // 20. 當前用戶在此牌局的角色
 );
 
 public record ParticipantResponse(

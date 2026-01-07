@@ -49,7 +49,8 @@ public class AppDbContext : DbContext
             entity.Property(e => e.MinGrade);
             entity.Property(e => e.Remark).HasMaxLength(500);
             entity.Property(e => e.GuestPlayerJoinBeforeStartMinutes);
-            entity.Property(e => e.IsScoreRecordEnabled).IsRequired();
+            entity.Property(e => e.IsGuestPlayerAllowed);
+            entity.Property(e => e.IsScoreRecordEnabled);
 
             // 與 Group 的關聯（可選）
             entity.HasOne(e => e.Group)
