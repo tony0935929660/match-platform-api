@@ -183,14 +183,15 @@ if (app.Environment.IsDevelopment() || app.Environment.IsStaging() || app.Enviro
 
 app.UseCors("AllowAll");
 
-// 啟用 Hangfire Dashboard（可以透過 /hangfire 訪問）
+app.UseAuthentication();
+app.UseAuthorization();
+
+// 啟用 Hangfire Dashboard（必須在 UseAuthorization 之後）
 app.UseHangfireDashboard("/hangfire", new DashboardOptions
 {
     Authorization = new[] { new HangfireAuthorizationFilter() }
 });
 
-app.UseAuthentication();
-app.UseAuthorization();
 app.MapControllers();
 
 // 設定定時任務：每 30 分鐘檢查一次即將開始的比賽
