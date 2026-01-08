@@ -132,3 +132,44 @@ public record GroupMemberResponse
 }
 
 #endregion
+
+#region Invite Link DTOs
+
+public record CreateInviteLinkRequest
+{
+    [Required(ErrorMessage = "過期時間為必填")]
+    public required DateTime ExpiresAt { get; init; }
+
+    [Range(1, int.MaxValue, ErrorMessage = "最大使用次數必須大於 0")]
+    public int? MaxUses { get; init; }  // null = 無限制
+
+    [StringLength(200, ErrorMessage = "備註不可超過 200 字元")]
+    public string? Note { get; init; }
+}
+
+public record JoinByInviteLinkRequest
+{
+    [Required(ErrorMessage = "邀請碼為必填")]
+    [StringLength(8, MinimumLength = 8, ErrorMessage = "邀請碼必須為 8 碼")]
+    public required string InviteCode { get; init; }
+}
+
+public record InviteLinkResponse
+{
+    public int Id { get; init; }
+    public int GroupId { get; init; }
+    public string Code { get; init; } = string.Empty;
+    public DateTime ExpiresAt { get; init; }
+    public int? MaxUses { get; init; }
+    public int UsedCount { get; init; }
+    public bool IsActive { get; init; }
+    public bool IsExpired { get; init; }
+    public bool IsMaxUsesReached { get; init; }
+    public bool IsValid { get; init; }
+    public string? Note { get; init; }
+    public int CreatedByUserId { get; init; }
+    public string CreatedByUserName { get; init; } = string.Empty;
+    public DateTime CreatedAt { get; init; }
+}
+
+#endregion

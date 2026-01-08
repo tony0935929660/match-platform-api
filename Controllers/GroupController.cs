@@ -786,4 +786,390 @@ public class GroupController : ControllerBase
     }
 
     #endregion
+
+    #region Invite Link Management
+
+    /// <summary>
+    /// 創建邀請連結（管理員）
+    /// </summary>
+    [HttpPost("{groupId}/invite-links")]
+    [ProducesResponseType(typeof(object), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> CreateInviteLink(int groupId, [FromBody] CreateInviteLinkRequest request)
+    {
+        try
+        {
+            var userId = GetCurrentUserId();
+
+            var group = await _context.Groups.FindAsync(groupId);
+            if (group == null)
+            {
+                return NotFound(new { message = "找不到該球團" });
+            }
+
+            // 檢查是否為管理員
+            if (!await IsGroupAdminAsync(groupId, userId))
+            {
+                return StatusCode(403, new { message = "只有管理員可以創建邀請連結" });
+            }
+
+            // 驗證過期時間
+            if (request.ExpiresAt <= DateTime.UtcNow)
+            {
+                return BadRequest(new { message = "過期時間必須是未來時間" });
+            }
+
+            // 生成唯一的 8 碼邀請碼
+            var inviteCode = await PublicIdGenerator.GenerateUniqueAsync(
+                async (code) => await _context.GroupInviteLinks.AnyAsync(l => l.Code == code),
+                length: 8
+            );
+
+            var inviteLink = new GroupInviteLink
+            {
+                GroupId = groupId,
+                Code = inviteCode,
+                ExpiresAt = request.ExpiresAt,
+                MaxUses = request.MaxUses,
+                CreatedByUserId = userId,
+                Note = request.Note
+            };
+
+            _context.GroupInviteLinks.Add(inviteLink);
+            await _context.SaveChangesAsync();
+
+            _logger.LogInformation("Invite link created for group {GroupId} by user {UserId}, Code: {Code}", 
+                groupId, userId, inviteCode);
+
+            // 查詢創建者資訊
+            var creator = await _context.Users.FindAsync(userId);
+
+            var response = new InviteLinkResponse
+            {
+                Id = inviteLink.Id,
+                GroupId = inviteLink.GroupId,
+                Code = inviteLink.Code,
+                ExpiresAt = inviteLink.ExpiresAt.ToTaipeiTime(),
+                MaxUses = inviteLink.MaxUses,
+                UsedCount = inviteLink.UsedCount,
+                IsActive = inviteLink.IsActive,
+                IsExpired = inviteLink.IsExpired(),
+                IsMaxUsesReached = inviteLink.IsMaxUsesReached(),
+                IsValid = inviteLink.IsValid(),
+                Note = inviteLink.Note,
+                CreatedByUserId = inviteLink.CreatedByUserId,
+                CreatedByUserName = creator?.Name ?? creator?.LineName ?? "未知",
+                CreatedAt = inviteLink.CreatedAt.ToTaipeiTime()
+            };
+
+            return CreatedAtAction(nameof(GetInviteLinks), new { groupId }, new
+            {
+                success = true,
+                message = "邀請連結創建成功",
+                data = response
+            });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Unauthorized(new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error creating invite link for group {GroupId}", groupId);
+            return StatusCode(500, new { message = "創建邀請連結時發生錯誤" });
+        }
+    }
+
+    /// <summary>
+    /// 取得球團所有邀請連結（管理員）
+    /// </summary>
+    [HttpGet("{groupId}/invite-links")]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetInviteLinks(int groupId)
+    {
+        try
+        {
+            var userId = GetCurrentUserId();
+
+            var group = await _context.Groups.FindAsync(groupId);
+            if (group == null)
+            {
+                return NotFound(new { message = "找不到該球團" });
+            }
+
+            // 檢查是否為管理員
+            if (!await IsGroupAdminAsync(groupId, userId))
+            {
+                return StatusCode(403, new { message = "只有管理員可以查看邀請連結" });
+            }
+
+            var inviteLinks = await _context.GroupInviteLinks
+                .Where(l => l.GroupId == groupId)
+                .Include(l => l.CreatedByUser)
+                .OrderByDescending(l => l.CreatedAt)
+                .ToListAsync();
+
+            var response = inviteLinks.Select(link => new InviteLinkResponse
+            {
+                Id = link.Id,
+                GroupId = link.GroupId,
+                Code = link.Code,
+                ExpiresAt = link.ExpiresAt.ToTaipeiTime(),
+                MaxUses = link.MaxUses,
+                UsedCount = link.UsedCount,
+                IsActive = link.IsActive,
+                IsExpired = link.IsExpired(),
+                IsMaxUsesReached = link.IsMaxUsesReached(),
+                IsValid = link.IsValid(),
+                Note = link.Note,
+                CreatedByUserId = link.CreatedByUserId,
+                CreatedByUserName = link.CreatedByUser?.Name ?? link.CreatedByUser?.LineName ?? "未知",
+                CreatedAt = link.CreatedAt.ToTaipeiTime()
+            }).ToList();
+
+            return Ok(new
+            {
+                success = true,
+                data = response
+            });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Unauthorized(new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error getting invite links for group {GroupId}", groupId);
+            return StatusCode(500, new { message = "取得邀請連結時發生錯誤" });
+        }
+    }
+
+    /// <summary>
+    /// 透過邀請連結加入球團
+    /// </summary>
+    [HttpPost("join-by-link")]
+    [ProducesResponseType(typeof(object), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status410Gone)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> JoinByInviteLink([FromBody] JoinByInviteLinkRequest request)
+    {
+        try
+        {
+            var userId = GetCurrentUserId();
+
+            // 尋找邀請連結
+            var inviteLink = await _context.GroupInviteLinks
+                .Include(l => l.Group)
+                .FirstOrDefaultAsync(l => l.Code == request.InviteCode);
+
+            if (inviteLink == null)
+            {
+                return NotFound(new { message = "找不到該邀請連結，請確認邀請碼是否正確" });
+            }
+
+            // 檢查連結是否有效
+            if (!inviteLink.IsActive)
+            {
+                return StatusCode(410, new { message = "此邀請連結已被停用" });
+            }
+
+            if (inviteLink.IsExpired())
+            {
+                return StatusCode(410, new { message = "此邀請連結已過期" });
+            }
+
+            if (inviteLink.IsMaxUsesReached())
+            {
+                return StatusCode(410, new { message = "此邀請連結已達使用次數上限" });
+            }
+
+            // 檢查是否已經是成員
+            var existingMember = await _context.GroupMembers
+                .FirstOrDefaultAsync(gm => gm.GroupId == inviteLink.GroupId && gm.UserId == userId);
+
+            if (existingMember != null)
+            {
+                return Conflict(new { message = "您已經是該球團的成員" });
+            }
+
+            // 加入成員
+            var groupMember = new GroupMember
+            {
+                GroupId = inviteLink.GroupId,
+                UserId = userId,
+                Role = GroupRole.Member
+            };
+
+            _context.GroupMembers.Add(groupMember);
+
+            // 更新邀請連結使用次數
+            inviteLink.UsedCount++;
+            inviteLink.UpdatedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            _logger.LogInformation("User {UserId} joined group {GroupId} via invite link {Code}", 
+                userId, inviteLink.GroupId, request.InviteCode);
+
+            // 查詢用戶資料
+            var user = await _context.Users.FindAsync(userId);
+
+            var memberResponse = new GroupMemberResponse
+            {
+                UserId = userId,
+                UserName = user?.Name ?? user?.LineName ?? "未設定",
+                LineName = user?.LineName,
+                Phone = user?.Phone,
+                Email = user?.Email,
+                Role = GroupRole.Member,
+                JoinedAt = groupMember.JoinedAt
+            };
+
+            return CreatedAtAction(nameof(GetGroupMembers), new { groupId = inviteLink.GroupId }, new
+            {
+                success = true,
+                message = "成功透過邀請連結加入球團",
+                data = new
+                {
+                    group = new
+                    {
+                        id = inviteLink.Group?.Id,
+                        name = inviteLink.Group?.Name,
+                        sport = inviteLink.Group?.Sport
+                    },
+                    member = memberResponse
+                }
+            });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Unauthorized(new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error joining group by invite link");
+            return StatusCode(500, new { message = "透過邀請連結加入球團時發生錯誤" });
+        }
+    }
+
+    /// <summary>
+    /// 停用/啟用邀請連結（管理員）
+    /// </summary>
+    [HttpPatch("{groupId}/invite-links/{linkId}/toggle")]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> ToggleInviteLink(int groupId, int linkId)
+    {
+        try
+        {
+            var userId = GetCurrentUserId();
+
+            // 檢查是否為管理員
+            if (!await IsGroupAdminAsync(groupId, userId))
+            {
+                return StatusCode(403, new { message = "只有管理員可以管理邀請連結" });
+            }
+
+            var inviteLink = await _context.GroupInviteLinks
+                .FirstOrDefaultAsync(l => l.Id == linkId && l.GroupId == groupId);
+
+            if (inviteLink == null)
+            {
+                return NotFound(new { message = "找不到該邀請連結" });
+            }
+
+            inviteLink.IsActive = !inviteLink.IsActive;
+            inviteLink.UpdatedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            _logger.LogInformation("Invite link {LinkId} for group {GroupId} {Action} by user {UserId}", 
+                linkId, groupId, inviteLink.IsActive ? "activated" : "deactivated", userId);
+
+            return Ok(new
+            {
+                success = true,
+                message = inviteLink.IsActive ? "邀請連結已啟用" : "邀請連結已停用",
+                data = new { isActive = inviteLink.IsActive }
+            });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Unauthorized(new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error toggling invite link {LinkId}", linkId);
+            return StatusCode(500, new { message = "切換邀請連結狀態時發生錯誤" });
+        }
+    }
+
+    /// <summary>
+    /// 刪除邀請連結（管理員）
+    /// </summary>
+    [HttpDelete("{groupId}/invite-links/{linkId}")]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> DeleteInviteLink(int groupId, int linkId)
+    {
+        try
+        {
+            var userId = GetCurrentUserId();
+
+            // 檢查是否為管理員
+            if (!await IsGroupAdminAsync(groupId, userId))
+            {
+                return StatusCode(403, new { message = "只有管理員可以刪除邀請連結" });
+            }
+
+            var inviteLink = await _context.GroupInviteLinks
+                .FirstOrDefaultAsync(l => l.Id == linkId && l.GroupId == groupId);
+
+            if (inviteLink == null)
+            {
+                return NotFound(new { message = "找不到該邀請連結" });
+            }
+
+            _context.GroupInviteLinks.Remove(inviteLink);
+            await _context.SaveChangesAsync();
+
+            _logger.LogInformation("Invite link {LinkId} for group {GroupId} deleted by user {UserId}", 
+                linkId, groupId, userId);
+
+            return Ok(new
+            {
+                success = true,
+                message = "邀請連結已刪除"
+            });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Unauthorized(new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error deleting invite link {LinkId}", linkId);
+            return StatusCode(500, new { message = "刪除邀請連結時發生錯誤" });
+        }
+    }
+
+    #endregion
 }

@@ -16,6 +16,7 @@ public class AppDbContext : DbContext
     public DbSet<Group> Groups { get; set; }
     public DbSet<GroupMember> GroupMembers { get; set; }
     public DbSet<GroupPaymentRecord> GroupPaymentRecords { get; set; }
+    public DbSet<GroupInviteLink> GroupInviteLinks { get; set; }
     public DbSet<ScoreRecord> ScoreRecords { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -178,6 +179,31 @@ public class AppDbContext : DbContext
 
             entity.HasIndex(e => new { e.GroupId, e.UserId, e.PaymentDate })
                 .HasDatabaseName("IX_GroupPaymentRecords_GroupId_UserId_PaymentDate");
+        });
+
+        modelBuilder.Entity<GroupInviteLink>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.GroupId).IsRequired();
+            entity.Property(e => e.Code).IsRequired().HasMaxLength(8);
+            entity.Property(e => e.ExpiresAt).IsRequired();
+            entity.Property(e => e.UsedCount).IsRequired();
+            entity.Property(e => e.IsActive).IsRequired();
+            entity.Property(e => e.CreatedByUserId).IsRequired();
+            entity.Property(e => e.Note).HasMaxLength(200);
+
+            entity.HasOne(e => e.Group)
+                .WithMany()
+                .HasForeignKey(e => e.GroupId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.CreatedByUser)
+                .WithMany()
+                .HasForeignKey(e => e.CreatedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasIndex(e => e.Code).IsUnique();
+            entity.HasIndex(e => e.GroupId);
         });
 
         // 統一設定所有 DateTime 欄位為 datetime2
