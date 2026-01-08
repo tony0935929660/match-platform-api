@@ -24,19 +24,27 @@ public class MatchNotificationService : IMatchNotificationService
     {
         try
         {
-            // 取得台灣時間的現在時刻
-            var nowInTaipei = TimeZoneHelper.ConvertToTaipeiTime(DateTime.UtcNow);
+            // 取得 UTC 時間的現在時刻（因為資料庫儲存的是 UTC+0）
+            var nowUtc = DateTime.UtcNow;
             
             // 計算提醒時間範圍（開賽前 1 小時到 1.5 小時之間的比賽）
-            var reminderStartTime = nowInTaipei.AddHours(1);
-            var reminderEndTime = nowInTaipei.AddMinutes(90);
+            var reminderStartTime = nowUtc.AddHours(1);
+            var reminderEndTime = nowUtc.AddMinutes(90);
+
+            var nowInTaipei = TimeZoneHelper.ConvertToTaipeiTime(nowUtc);
+            var startInTaipei = TimeZoneHelper.ConvertToTaipeiTime(reminderStartTime);
+            var endInTaipei = TimeZoneHelper.ConvertToTaipeiTime(reminderEndTime);
 
             _logger.LogInformation(
-                "Checking for matches starting between {StartTime} and {EndTime} (Taipei time)", 
+                "Checking for matches starting between {StartTime} and {EndTime} (UTC: {UtcStart} - {UtcEnd}, Taipei: {TaipeiStart} - {TaipeiEnd})", 
                 reminderStartTime, 
-                reminderEndTime);
+                reminderEndTime,
+                reminderStartTime,
+                reminderEndTime,
+                startInTaipei,
+                endInTaipei);
 
-            // 查詢即將開始且尚未發送提醒的比賽
+            // 查詢即將開始且尚未發送提醒的比賽（使用 UTC 時間查詢）
             var upcomingMatches = await _context.Matches
                 .Include(m => m.Participants)
                     .ThenInclude(p => p.User)
