@@ -203,13 +203,49 @@ RecurringJob.AddOrUpdate<IMatchNotificationService>(
 
 app.Run();
 
-// Hangfire Dashboard 授權過濾器（生產環境請加強安全性）
+// Hangfire Dashboard 授權過濾器
 public class HangfireAuthorizationFilter : IDashboardAuthorizationFilter
 {
     public bool Authorize(DashboardContext context)
     {
-        // 開發環境允許所有訪問
-        // 生產環境請添加適當的授權邏輯（例如：檢查 JWT token 或 IP 白名單）
-        return true;
+        var httpContext = context.GetHttpContext();
+        var environment = httpContext.RequestServices.GetService<IWebHostEnvironment>();
+        var configuration = httpContext.RequestServices.GetService<IConfiguration>();
+
+        // 開發和本地環境允許所有訪問
+        if (environment?.IsDevelopment() == true || environment?.EnvironmentName == "Local")
+        {
+            return true;
+        }
+
+        // 生產環境：使用 JWT Token IsAdmin + IP 白名單雙重驗證
+        
+        // 驗證 1: 檢查 JWT Token 中的 IsAdmin claim
+        var isAdmin = httpContext.User?.Claims
+            .FirstOrDefault(c => c.Type == "IsAdmin")?.Value == "True";
+        
+        // 驗證 2: 檢查 IP 白名單
+        var remoteIp = httpContext.Connection.RemoteIpAddress?.ToString();
+        var allowedIps = configuration?.GetSection("Hangfire:AllowedIPs").Get<string[]>() 
+            ?? new[] { "127.0.0.1", "::1" };
+        var isAllowedIp = remoteIp != null && allowedIps.Contains(remoteIp);
+
+        // 需要同時滿足 IsAdmin 和 IP 白名單
+        if (isAdmin && isAllowedIp)
+        {
+            return true;
+        }
+
+        // 如果只有 IsAdmin 但不在白名單，記錄警告
+        if (isAdmin && !isAllowedIp)
+        {
+            var logger = httpContext.RequestServices.GetService<ILogger<Program>>();
+            logger?.LogWarning(
+                "Hangfire Dashboard access denied for admin user from IP: {IP}", 
+                remoteIp);
+        }
+
+        // 拒絕訪問
+        return false;
     }
 }
