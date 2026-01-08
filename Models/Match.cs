@@ -61,6 +61,10 @@ public class Match
 
     public bool? IsScoreRecordEnabled { get; set; }
 
+    public bool IsReminderSent { get; set; } = false;
+
+    public DateTime? ReminderSentAt { get; set; }
+
     [Required(ErrorMessage = "�إ߮ɶ�������")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 

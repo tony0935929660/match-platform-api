@@ -255,6 +255,9 @@ namespace MatchPlatformApi.Migrations
                     b.Property<bool?>("IsGuestPlayerAllowed")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsReminderSent")
+                        .HasColumnType("bit");
+
                     b.Property<bool?>("IsScoreRecordEnabled")
                         .HasColumnType("bit");
 
@@ -275,6 +278,9 @@ namespace MatchPlatformApi.Migrations
                     b.Property<string>("Remark")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("ReminderSentAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<int?>("RequiredPeople")
                         .HasColumnType("int");
