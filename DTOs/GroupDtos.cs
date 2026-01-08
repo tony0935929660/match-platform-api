@@ -107,13 +107,6 @@ public record InviteMemberRequest
     public required string UserPublicId { get; init; }
 }
 
-public record JoinGroupByPublicIdRequest
-{
-    [Required(ErrorMessage = "Public ID 為必填")]
-    [StringLength(6, MinimumLength = 6, ErrorMessage = "Public ID 必須為 6 碼")]
-    public required string PublicId { get; init; }
-}
-
 public record UpdateMemberRoleRequest
 {
     [Required(ErrorMessage = "角色為必填")]
