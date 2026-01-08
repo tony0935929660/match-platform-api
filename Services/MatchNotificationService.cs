@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using MatchPlatformApi.Data;
 using MatchPlatformApi.Helpers;
+using System.ComponentModel;
+using System.Reflection;
 
 namespace MatchPlatformApi.Services;
 
@@ -26,9 +28,9 @@ public class MatchNotificationService : IMatchNotificationService
         {
             // 取得 UTC 時間的現在時刻（因為資料庫儲存的是 UTC+0）
             var nowUtc = DateTime.UtcNow;
-            
-            // 計算提醒時間範圍（開賽前 1 小時到 1.5 小時之間的比賽）
-            var reminderStartTime = nowUtc.AddHours(1);
+
+            // 計算提醒時間範圍（開賽前 20 分鐘到 90 分鐘之間的比賽）
+            var reminderStartTime = nowUtc.AddMinutes(20);
             var reminderEndTime = nowUtc.AddMinutes(90);
 
             var nowInTaipei = TimeZoneHelper.ConvertToTaipeiTime(nowUtc);
@@ -165,14 +167,17 @@ public class MatchNotificationService : IMatchNotificationService
         DateTime matchTime, 
         DateTime endTime)
     {
-        return $@" 活動提醒通知
+        var sportName = GetEnumDescription(match.Sport);
+        var unitName = GetEnumDescription(match.Unit);
 
-📅 比賽名稱：{match.Name}
-🏀 運動類型：{match.Sport}
+        return $@"活動提醒
+
+📅 活動名稱：{match.Name}
+🏀 運動類型：{sportName}
 📍 場地：{match.Court}
 🗺️  地址：{match.Address}
 ⏰ 時間：{matchTime:yyyy/MM/dd HH:mm} - {endTime:HH:mm}
-💰 費用：${match.Price} / {match.Unit}
+💰 費用：${match.Price} / {unitName}
 
 請準時參加，期待與您相見！";
     }
@@ -182,6 +187,9 @@ public class MatchNotificationService : IMatchNotificationService
         DateTime matchTime, 
         DateTime endTime)
     {
+        var sportName = GetEnumDescription(match.Sport);
+        var unitName = GetEnumDescription(match.Unit);
+
         return new
         {
             type = "bubble",
@@ -242,7 +250,7 @@ public class MatchNotificationService : IMatchNotificationService
                                     new
                                     {
                                         type = "text",
-                                        text = match.Sport.ToString(),
+                                        text = sportName,
                                         wrap = true,
                                         color = "#666666",
                                         size = "sm",
@@ -342,7 +350,7 @@ public class MatchNotificationService : IMatchNotificationService
                                     new
                                     {
                                         type = "text",
-                                        text = $"${match.Price} / {match.Unit}",
+                                        text = $"${match.Price} / {unitName}",
                                         wrap = true,
                                         color = "#666666",
                                         size = "sm",
@@ -373,5 +381,17 @@ public class MatchNotificationService : IMatchNotificationService
                 flex = 0
             }
         };
+    }
+
+    /// <summary>
+    /// 取得 Enum 的中文描述
+    /// </summary>
+    private string GetEnumDescription(Enum value)
+    {
+        var field = value.GetType().GetField(value.ToString());
+        if (field == null) return value.ToString();
+
+        var attribute = field.GetCustomAttribute<DescriptionAttribute>();
+        return attribute?.Description ?? value.ToString();
     }
 }
