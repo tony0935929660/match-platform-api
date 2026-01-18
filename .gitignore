@@ -402,7 +402,6 @@ tmp/
 containerapp-update.yaml
 
 # 敏感的本地開發環境配置檔案
-appsettings.Development.json
 appsettings.Local.json
 
 # Docker 測試腳本（可能包含敏感資訊）

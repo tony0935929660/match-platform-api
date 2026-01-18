@@ -12,7 +12,7 @@ public interface IMatchService
 {
     Task<MatchResponse?> CreateMatchAsync(CreateMatchRequest request, int userId);
     Task<MatchResponse?> GetMatchByIdAsync(int id, int? currentUserId = null);
-    Task<IEnumerable<MatchListResponse>> GetMatchesAsync(Area? area = null, DateTime? date = null, string? participationStatus = null, string? keyword = null, Sport? sport = null, int currentUserId = 0, int pageNumber = 1, int pageSize = 10);
+    Task<IEnumerable<MatchListResponse>?> GetMatchesAsync(Area? area = null, DateTime? date = null, string? participationStatus = null, string? keyword = null, Sport? sport = null, int? groupId = null, int currentUserId = 0, int pageNumber = 1, int pageSize = 10);
     Task<MatchResponse?> UpdateMatchAsync(int id, UpdateMatchRequest request, int userId);
     Task<bool> DeleteMatchAsync(int id, int userId);
     Task<bool> IsMatchOwnerAsync(int matchId, int userId);
@@ -205,13 +205,34 @@ public class MatchService : IMatchService
         }
     }
 
-    public async Task<IEnumerable<MatchListResponse>> GetMatchesAsync(Area? area = null, DateTime? date = null, string? participationStatus = null, string? keyword = null, Sport? sport = null, int currentUserId = 0, int pageNumber = 1, int pageSize = 10)
+    public async Task<IEnumerable<MatchListResponse>?> GetMatchesAsync(Area? area = null, DateTime? date = null, string? participationStatus = null, string? keyword = null, Sport? sport = null, int? groupId = null, int currentUserId = 0, int pageNumber = 1, int pageSize = 10)
     {
         try
         {
             _logger.LogInformation(
-                "GetMatchesAsync called with: area={Area}, date={Date}, participationStatus={ParticipationStatus}, keyword={Keyword}, sport={Sport}, userId={UserId}, page={PageNumber}, pageSize={PageSize}",
-                area, date, participationStatus, keyword, sport, currentUserId, pageNumber, pageSize);
+                "GetMatchesAsync called with: area={Area}, date={Date}, participationStatus={ParticipationStatus}, keyword={Keyword}, sport={Sport}, groupId={GroupId}, userId={UserId}, page={PageNumber}, pageSize={PageSize}",
+                area, date, participationStatus, keyword, sport, groupId, currentUserId, pageNumber, pageSize);
+
+            // 如果指定了 groupId，檢查使用者是否為該球團成員
+            if (groupId.HasValue)
+            {
+                // 使用者必須登入才能使用 groupId 參數
+                if (currentUserId == 0)
+                {
+                    _logger.LogWarning("Anonymous user attempted to filter by groupId={GroupId}", groupId);
+                    return null;
+                }
+
+                var isMember = await _context.GroupMembers
+                    .AnyAsync(gm => gm.GroupId == groupId.Value && gm.UserId == currentUserId);
+                
+                if (!isMember)
+                {
+                    _logger.LogWarning("User {UserId} attempted to filter by groupId={GroupId} but is not a member", 
+                        currentUserId, groupId);
+                    return null;
+                }
+            }
 
             // 優化 1: 一次性 Eager Loading 所有需要的資料，加上 AsNoTracking 提升效能
             var query = _context.Matches
@@ -244,6 +265,12 @@ public class MatchService : IMatchService
             if (sport.HasValue)
             {
                 query = query.Where(m => m.Sport == sport.Value);
+            }
+
+            // 球團篩選
+            if (groupId.HasValue)
+            {
+                query = query.Where(m => m.GroupId == groupId.Value);
             }
 
             // 參與狀態篩選

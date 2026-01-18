@@ -108,12 +108,14 @@ public class MatchController : ControllerBase
 
     [HttpGet]
     [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> GetMatches(
         [FromQuery] Area? area = null,
         [FromQuery] DateTime? date = null,
         [FromQuery] string? participationStatus = null, // "joined", "not-joined", null (all)
         [FromQuery] string? keyword = null,
         [FromQuery] Sport? sport = null,
+        [FromQuery] int? groupId = null,
         [FromQuery] int pageNumber = 1,
         [FromQuery] int pageSize = 10)
     {
@@ -133,7 +135,13 @@ public class MatchController : ControllerBase
                 }
             }
 
-            var result = await _matchService.GetMatchesAsync(area, date, participationStatus, keyword, sport, currentUserId, pageNumber, pageSize);
+            var result = await _matchService.GetMatchesAsync(area, date, participationStatus, keyword, sport, groupId, currentUserId, pageNumber, pageSize);
+            
+            // 如果服務返回 null，表示權限驗證失敗
+            if (result == null)
+            {
+                return StatusCode(403, new { message = "您不是此球團的成員，無法查看該球團的揪團" });
+            }
 
             return Ok(new
             {
@@ -149,7 +157,8 @@ public class MatchController : ControllerBase
                         date = date?.ToString("yyyy-MM-dd"),
                         participationStatus,
                         keyword,
-                        sport
+                        sport,
+                        groupId
                     }
                 }
             });
