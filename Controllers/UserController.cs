@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using MatchPlatformApi.DTOs;
 using MatchPlatformApi.Services;
 using MatchPlatformApi.Attributes;
+using MatchPlatformApi.Enums;
 using System.Security.Claims;
 
 namespace MatchPlatformApi.Controllers;
@@ -244,6 +245,57 @@ public class UserController : ControllerBase
         {
             _logger.LogError(ex, "Error checking admin status");
             return StatusCode(500, new { message = "Internal server error occurred while checking admin status" });
+        }
+    }
+
+    [HttpGet("matches")]
+    [Authorize]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetMatches(
+        [FromQuery] Area? area = null,
+        [FromQuery] DateTime? date = null,
+        [FromQuery] string? keyword = null,
+        [FromQuery] Sport? sport = null,
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 10)
+    {
+        pageSize = Math.Min(pageSize, 50);
+        pageNumber = Math.Max(pageNumber, 1);
+
+        try
+        {
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (!int.TryParse(userIdClaim, out var userId))
+            {
+                return Unauthorized(new { message = "Invalid token" });
+            }
+
+            var result = await _userService.GetUserMatchesAsync(userId, area, date, keyword, sport, pageNumber, pageSize);
+
+            return Ok(new
+            {
+                success = true,
+                data = result,
+                pagination = new
+                {
+                    pageNumber,
+                    pageSize,
+                    filters = new
+                    {
+                        area,
+                        date = date?.ToString("yyyy-MM-dd"),
+                        keyword,
+                        sport
+                    }
+                }
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error getting user matches");
+            return StatusCode(500, new { message = "Internal server error" });
         }
     }
 }

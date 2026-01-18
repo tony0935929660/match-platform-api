@@ -3,6 +3,7 @@ using MatchPlatformApi.Data;
 using MatchPlatformApi.DTOs;
 using MatchPlatformApi.Models;
 using MatchPlatformApi.Extensions;
+using MatchPlatformApi.Enums;
 
 namespace MatchPlatformApi.Services;
 
@@ -13,6 +14,7 @@ public interface IUserService
     Task<UserResponse?> UpdateUserByAdminAsync(int userId, UpdateUserAdminRequest request);
     Task<IEnumerable<UserResponse>> GetAllUsersAsync();
     Task<bool> IsUserAdminAsync(int userId);
+    Task<IEnumerable<MatchListResponse>> GetUserMatchesAsync(int userId, Area? area = null, DateTime? date = null, string? keyword = null, Sport? sport = null, int pageNumber = 1, int pageSize = 10);
 }
 
 public class UserService : IUserService
@@ -181,6 +183,104 @@ public class UserService : IUserService
         {
             _logger.LogError(ex, "Error checking if user is admin: {UserId}", userId);
             return false;
+        }
+    }
+
+    public async Task<IEnumerable<MatchListResponse>> GetUserMatchesAsync(int userId, Area? area = null, DateTime? date = null, string? keyword = null, Sport? sport = null, int pageNumber = 1, int pageSize = 10)
+    {
+        try
+        {
+            _logger.LogInformation(
+                "GetUserMatchesAsync called with: userId={UserId}, area={Area}, date={Date}, keyword={Keyword}, sport={Sport}, page={PageNumber}, pageSize={PageSize}",
+                userId, area, date, keyword, sport, pageNumber, pageSize);
+
+            // 查詢使用者參與的揪團（包含主揪和參與者）
+            var query = _context.Matches
+                .Include(m => m.Participants)
+                    .ThenInclude(p => p.User)
+                .Include(m => m.Group)
+                .AsNoTracking()
+                .Where(m => m.Participants.Any(p => p.UserId == userId));
+
+            // 地區篩選
+            if (area.HasValue)
+            {
+                query = query.Where(m => m.Area == area.Value);
+            }
+
+            // 日期篩選
+            if (date.HasValue)
+            {
+                var targetDate = date.Value.Date;
+                query = query.Where(m => m.DateTime.Date == targetDate);
+            }
+
+            // 關鍵字篩選（搜尋 Name 欄位）
+            if (!string.IsNullOrWhiteSpace(keyword))
+            {
+                query = query.Where(m => m.Name.Contains(keyword));
+            }
+
+            // 運動類型篩選
+            if (sport.HasValue)
+            {
+                query = query.Where(m => m.Sport == sport.Value);
+            }
+
+            // 顯示未來的揪團 + 正在執行中的揪團（尚未結束的）
+            var now = DateTime.UtcNow;
+            query = query.Where(m => m.EndDateTime > now);
+
+            // 排序、分頁並執行查詢
+            var matches = await query
+                .OrderBy(m => m.DateTime)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            _logger.LogInformation("Found {Count} matches for user {UserId}", matches.Count, userId);
+
+            // 映射為 MatchListResponse
+            return matches.Select(m => 
+            {
+                var host = m.Participants.FirstOrDefault(p => p.Role == Enums.Role.Host);
+                var participants = m.Participants.Where(p => p.Role == Enums.Role.Participant).ToList();
+                
+                // 查詢當前用戶角色
+                Enums.Role? userRole = m.Participants
+                    .FirstOrDefault(p => p.UserId == userId)
+                    ?.Role;
+
+                return new MatchListResponse(
+                    m.Id,
+                    m.Name,
+                    m.Court,
+                    m.Area,
+                    m.Sport,
+                    m.Address,
+                    host?.User?.Name ?? host?.User?.LineName ?? "Unknown",
+                    participants.Select(p => p.User?.Name ?? p.User?.LineName ?? "Unknown").ToList(),
+                    m.MaxGrade,
+                    m.MinGrade,
+                    m.Price,
+                    m.Unit,
+                    m.DateTime.ToTaipeiTime(),
+                    m.EndDateTime.ToTaipeiTime(),
+                    m.Remark,
+                    m.RequiredPeople,
+                    m.GroupId,
+                    m.Group?.Name,
+                    m.IsGuestPlayerAllowed,
+                    m.GuestPlayerJoinBeforeStartMinutes,
+                    m.IsScoreRecordEnabled,
+                    userRole
+                );
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error getting user matches: {UserId}", userId);
+            return Enumerable.Empty<MatchListResponse>();
         }
     }
 }
