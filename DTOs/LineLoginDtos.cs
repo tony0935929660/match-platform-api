@@ -1,4 +1,5 @@
 using MatchPlatformApi.Models;
+using System.Text.Json.Serialization;
 
 namespace MatchPlatformApi.DTOs;
 
@@ -19,10 +20,10 @@ public record AuthResponse(
 );
 
 public record LineAccessTokenResponse(
-    string AccessToken,
-    int ExpiresIn,
-    string IdToken,
-    string RefreshToken,
-    string Scope,
-    string TokenType
+    [property: JsonPropertyName("access_token")] string AccessToken,
+    [property: JsonPropertyName("expires_in")] int ExpiresIn,
+    [property: JsonPropertyName("id_token")] string IdToken,
+    [property: JsonPropertyName("refresh_token")] string RefreshToken,
+    [property: JsonPropertyName("scope")] string Scope,
+    [property: JsonPropertyName("token_type")] string TokenType
 );

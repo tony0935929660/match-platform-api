@@ -129,9 +129,18 @@ public class LineService : ILineService
             }
 
             var json = await response.Content.ReadAsStringAsync();
+            _logger.LogInformation("LINE token response received. Response length: {Length}", json.Length);
+            
             var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
             var token = JsonSerializer.Deserialize<LineAccessTokenResponse>(json, options);
 
+            if (token == null || string.IsNullOrWhiteSpace(token.AccessToken))
+            {
+                _logger.LogError("Failed to deserialize LINE token response or AccessToken is null. Response: {Response}", json);
+                return null;
+            }
+
+            _logger.LogInformation("Successfully exchanged code for access token");
             return token;
         }
         catch (Exception ex)
