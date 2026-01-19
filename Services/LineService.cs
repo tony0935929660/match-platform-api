@@ -105,6 +105,9 @@ public class LineService : ILineService
                 return null;
             }
 
+            _logger.LogInformation("Attempting to exchange LINE code. ClientId: {ClientId}, RedirectUri: {RedirectUri}", 
+                clientId, redirectUri);
+
             var form = new Dictionary<string, string>
             {
                 { "grant_type", "authorization_code" },
@@ -120,8 +123,8 @@ public class LineService : ILineService
             if (!response.IsSuccessStatusCode)
             {
                 var errorContent = await response.Content.ReadAsStringAsync();
-                _logger.LogWarning("Failed to exchange code for access token. Status: {StatusCode}, Error: {Error}", 
-                    response.StatusCode, errorContent);
+                _logger.LogError("Failed to exchange code for access token. Status: {StatusCode}, RedirectUri: {RedirectUri}, Error: {Error}", 
+                    response.StatusCode, redirectUri, errorContent);
                 return null;
             }
 
