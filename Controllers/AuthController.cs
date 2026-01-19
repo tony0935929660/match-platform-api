@@ -12,12 +12,14 @@ namespace MatchPlatformApi.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
+    private readonly ILineService _lineService;
     private readonly ILogger<AuthController> _logger;
     private readonly IConfiguration _configuration;
 
-    public AuthController(IAuthService authService, ILogger<AuthController> logger, IConfiguration configuration)
+    public AuthController(IAuthService authService, ILineService lineService, ILogger<AuthController> logger, IConfiguration configuration)
     {
         _authService = authService;
+        _lineService = lineService;
         _logger = logger;
         _configuration = configuration;
     }
@@ -29,21 +31,33 @@ public class AuthController : ControllerBase
     [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> LineLogin([FromBody] LineLoginRequest request)
     {
-        if (string.IsNullOrWhiteSpace(request.AccessToken))
+        if (string.IsNullOrWhiteSpace(request.Code) || string.IsNullOrWhiteSpace(request.RedirectUri))
         {
-            return BadRequest(new { message = "Access token is required" });
+            return BadRequest(new { message = "Code and redirectUri are required" });
         }
 
         try
         {
-            var result = await _authService.LoginWithLineAsync(request.AccessToken);
+            // 後端與 LINE 交換 access token
+            var tokenResponse = await _lineService.ExchangeCodeForAccessTokenAsync(request.Code, request.RedirectUri);
+
+            if (tokenResponse == null || string.IsNullOrWhiteSpace(tokenResponse.AccessToken))
+            {
+                _logger.LogWarning("Failed to exchange LINE authorization code for access token");
+                return Unauthorized(new { message = "Failed to exchange code for access token" });
+            }
+
+            // 使用 access token 完成登入
+            var result = await _authService.LoginWithLineAsync(tokenResponse.AccessToken);
             
             if (result == null)
             {
                 return Unauthorized(new { message = "Invalid LINE access token" });
             }
+            
             _logger.LogInformation("User logged in successfully with LINE: {Name}", result.User.Name ?? result.User.LineName);
             _logger.LogInformation("Token: {Token}", result.Token);
+            
             return Ok(new
             {
                 success = true,
