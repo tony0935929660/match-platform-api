@@ -38,6 +38,17 @@ public static class TimeZoneHelper
     /// </summary>
     public static DateTime ConvertToUtc(DateTime taipeiDateTime)
     {
+        // 如果 Kind 是 Unspecified，明確指定為 Unspecified（視為台灣本地時間）
+        if (taipeiDateTime.Kind == DateTimeKind.Unspecified)
+        {
+            taipeiDateTime = DateTime.SpecifyKind(taipeiDateTime, DateTimeKind.Unspecified);
+        }
+        // 如果 Kind 是 Utc，直接返回
+        else if (taipeiDateTime.Kind == DateTimeKind.Utc)
+        {
+            return taipeiDateTime;
+        }
+        
         return TimeZoneInfo.ConvertTimeToUtc(taipeiDateTime, TaipeiTimeZone);
     }
 
