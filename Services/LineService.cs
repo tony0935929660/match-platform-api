@@ -16,13 +16,15 @@ public class LineService : ILineService
 {
     private readonly HttpClient _httpClient;
     private readonly ILogger<LineService> _logger;
+    private readonly IConfiguration _configuration;
     private const string LINE_API_BASE_URL = "https://api.line.me/v2";
     private const string LINE_OAUTH_TOKEN_URL = "https://api.line.me/oauth2/v2.1/token";
 
-    public LineService(HttpClient httpClient, ILogger<LineService> logger)
+    public LineService(HttpClient httpClient, ILogger<LineService> logger, IConfiguration configuration)
     {
         _httpClient = httpClient;
         _logger = logger;
+        _configuration = configuration;
     }
 
     public async Task<LineUserProfile?> GetUserProfileAsync(string accessToken)
@@ -89,12 +91,17 @@ public class LineService : ILineService
     {
         try
         {
-            var clientId = Environment.GetEnvironmentVariable("LINE_CLIENT_ID") ?? "";
-            var clientSecret = Environment.GetEnvironmentVariable("LINE_CLIENT_SECRET") ?? "";
+            // 優先從環境變數讀取，其次從 Configuration 讀取
+            var clientId = Environment.GetEnvironmentVariable("LINE_CLIENT_ID") 
+                ?? _configuration["LineLogin:ChannelId"] 
+                ?? "";
+            var clientSecret = Environment.GetEnvironmentVariable("LINE_CLIENT_SECRET") 
+                ?? _configuration["LineLogin:ChannelSecret"] 
+                ?? "";
 
             if (string.IsNullOrWhiteSpace(clientId) || string.IsNullOrWhiteSpace(clientSecret))
             {
-                _logger.LogError("LINE client id/secret not configured in environment variables");
+                _logger.LogError("LINE client id/secret not configured in environment variables or appsettings");
                 return null;
             }
 
@@ -112,7 +119,9 @@ public class LineService : ILineService
 
             if (!response.IsSuccessStatusCode)
             {
-                _logger.LogWarning("Failed to exchange code for access token. Status: {StatusCode}", response.StatusCode);
+                var errorContent = await response.Content.ReadAsStringAsync();
+                _logger.LogWarning("Failed to exchange code for access token. Status: {StatusCode}, Error: {Error}", 
+                    response.StatusCode, errorContent);
                 return null;
             }
 
