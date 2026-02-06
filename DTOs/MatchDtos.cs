@@ -65,7 +65,8 @@ public record MatchResponse(
     bool? IsScoreRecordEnabled,
     DateTime CreatedAt,
     DateTime UpdatedAt,
-    Role? UserRole = null  // 當前用戶在此牌局的角色
+    Role? UserRole = null,
+    int ParticipantCount = 0 // 新增欄位，預設為0
 );
 
 public record MatchListResponse(

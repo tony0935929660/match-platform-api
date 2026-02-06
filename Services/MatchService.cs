@@ -173,6 +173,9 @@ public class MatchService : IMatchService
                 userRole = participant?.Role;
             }
 
+            // 新增：計算參與者人數（role=Participant）
+            var participantCount = await _context.Participants.CountAsync(p => p.MatchId == id && p.Role == Role.Participant);
+
             return new MatchResponse(
                 match.Id,
                 match.Name,
@@ -195,7 +198,8 @@ public class MatchService : IMatchService
                 match.IsScoreRecordEnabled,
                 match.CreatedAt.ToTaipeiTime(),
                 match.UpdatedAt.ToTaipeiTime(),
-                userRole
+                userRole,
+                participantCount // 新增欄位
             );
         }
         catch (Exception ex)
