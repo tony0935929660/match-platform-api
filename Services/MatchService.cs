@@ -287,9 +287,6 @@ public class MatchService : IMatchService
                     query = query.Where(m => !m.Participants.Any(p => p.UserId == currentUserId));
                 }
             }        // 顯示未來的揪團 + 正在執行中的揪團（尚未結束的）
-            
-            var now = DateTime.UtcNow;
-            query = query.Where(m => m.EndDateTime > now);
 
             // 優化 2: 將權限檢查整合到 LINQ 查詢中，避免 N+1 問題
             // 先取得使用者的球團成員資格（只查詢一次）
@@ -317,11 +314,18 @@ public class MatchService : IMatchService
             );
 
             // 排序、分頁並執行查詢（只執行一次資料庫查詢）
+            var now = DateTime.UtcNow;
             var matches = await query
-                .OrderBy(m => m.DateTime)
+                .ToListAsync();
+
+            // 排序：未結束的排上面，依開始時間越近越上面；已結束的排下方，依結束時間越近現在越上面
+            matches = matches
+                .OrderBy(m => m.EndDateTime > now ? 0 : 1)
+                .ThenBy(m => m.EndDateTime > now ? m.DateTime : m.EndDateTime)
+                .ThenByDescending(m => m.EndDateTime > now ? DateTime.MinValue : m.EndDateTime)
                 .Skip((pageNumber - 1) * pageSize)
                 .Take(pageSize)
-                .ToListAsync();
+                .ToList();
 
             _logger.LogInformation("Found {Count} matches after filtering and pagination", matches.Count);
 
