@@ -396,9 +396,6 @@ namespace MatchPlatformApi.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<DateTime>("GameDate")
-                        .HasColumnType("datetime2");
-
                     b.Property<int>("MatchId")
                         .HasColumnType("int");
 
@@ -422,8 +419,6 @@ namespace MatchPlatformApi.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("GameDate");
 
                     b.HasIndex("MatchId");
 

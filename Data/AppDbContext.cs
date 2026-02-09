@@ -105,7 +105,6 @@ public class AppDbContext : DbContext
         {
             entity.HasKey(e => e.Id);
             entity.Property(e => e.MatchId).IsRequired();
-            entity.Property(e => e.GameDate).IsRequired();
             entity.Property(e => e.TeamAName).IsRequired().HasMaxLength(100);
             entity.Property(e => e.TeamBName).IsRequired().HasMaxLength(100);
             entity.Property(e => e.TeamAScore).IsRequired();
@@ -118,7 +117,6 @@ public class AppDbContext : DbContext
 
             // 可選：加入索引以提升查詢效能
             entity.HasIndex(e => e.MatchId);
-            entity.HasIndex(e => e.GameDate);
         });
 
         modelBuilder.Entity<Group>(entity =>
