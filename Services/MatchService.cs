@@ -19,6 +19,7 @@ public interface IMatchService
     Task<JoinMatchResponse> JoinMatchAsync(int matchId, int userId);
     Task<bool> LeaveMatchAsync(int matchId, int userId);
     Task<IEnumerable<ParticipantResponse>> GetMatchParticipantsAsync(int matchId);
+    Task<int> CreateUnpaidRecordsAsync(int matchId);
 }
 
 public class MatchService : IMatchService
@@ -704,5 +705,52 @@ public class MatchService : IMatchService
             _logger.LogError(ex, "Error getting participants for match: {MatchId}", matchId);
             return Enumerable.Empty<ParticipantResponse>();
         }
+    }
+
+    public async Task<int> CreateUnpaidRecordsAsync(int matchId)
+    {
+        var match = await _context.Matches
+            .Include(m => m.Participants)
+            .FirstOrDefaultAsync(m => m.Id == matchId);
+        if (match == null || !match.GroupId.HasValue)
+            return 0;
+
+        var start = match.DateTime;
+        var end = match.EndDateTime;
+        var groupId = match.GroupId;
+
+        var participants = match.Participants.ToList();
+        var groupMemberUserIds = _context.GroupMembers.Where(gm => gm.GroupId == groupId.Value).Select(gm => gm.UserId).ToHashSet();
+        var unpaidRecords = new List<UnpaidRecord>();
+
+        foreach (var p in participants)
+        {
+            bool isGuest = !groupMemberUserIds.Contains(p.UserId);
+            bool hasPaid = await _context.GroupPaymentRecords.AnyAsync(r =>
+                    r.GroupId == groupId.Value &&
+                    r.UserId == p.UserId &&
+                    r.StartDate <= start && r.EndDate >= end);
+
+            if (!hasPaid || isGuest)
+            {
+                unpaidRecords.Add(new UnpaidRecord
+                {
+                    MatchId = match.Id,
+                    UserId = p.UserId,
+                    Status = UnpaidStatus.Unpaid,
+                    IsGuestPlayer = isGuest,
+                    CreatedAt = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow
+                });
+            }
+        }
+
+        if (unpaidRecords.Count > 0)
+        {
+            await _context.UnpaidRecords.AddRangeAsync(unpaidRecords);
+            await _context.SaveChangesAsync();
+        }
+
+        return unpaidRecords.Count;
     }
 }

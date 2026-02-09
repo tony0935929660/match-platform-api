@@ -377,4 +377,11 @@ public class MatchController : ControllerBase
             return StatusCode(500, new { message = "Internal server error occurred while getting participants" });
         }
     }
+
+    [HttpPost("{id}/unpaid")]
+    public async Task<IActionResult> CreateUnpaidRecords(int id)
+    {
+        var count = await _matchService.CreateUnpaidRecordsAsync(id);
+        return Ok(new { success = true, count });
+    }
 }
