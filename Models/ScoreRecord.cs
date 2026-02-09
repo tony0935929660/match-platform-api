@@ -11,8 +11,8 @@ public class ScoreRecord
     [Required(ErrorMessage = "糾團 ID 為必填")]
     public int MatchId { get; set; }
 
-    [Required(ErrorMessage = "比賽日期為必填")]
-    public DateTime GameDate { get; set; }
+    // [Required(ErrorMessage = "比賽日期為必填")]
+    // public DateTime GameDate { get; set; } // 已移除比賽日期
 
     [Required(ErrorMessage = "隊伍 A 名稱為必填")]
     [StringLength(100, ErrorMessage = "隊伍名稱長度不可超過 100 字元")]
