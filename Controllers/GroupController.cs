@@ -1083,38 +1083,4 @@ public class GroupController : ControllerBase
     }
 
     #endregion
-
-    #region Payment Management
-
-    [HttpGet("{id}/payment-records")]
-    [ProducesResponseType(typeof(List<GroupPaymentListResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetGroupPaymentRecords(int id, [FromQuery] bool? is_paid)
-    {
-        var query = _context.GroupPaymentRecords
-            .Include(r => r.User)
-            .Where(r => r.GroupId == id);
-        if (is_paid.HasValue)
-        {
-            query = query.Where(r => r.IsPaid == is_paid.Value);
-        }
-        var records = await query
-            .OrderByDescending(r => r.PaymentDate)
-            .Select(r => new GroupPaymentListResponse
-            {
-                Id = r.Id,
-                UserId = r.UserId,
-                UserName = r.User != null ? r.User.Name : string.Empty,
-                PaymentType = r.PaymentType,
-                PaymentTypeDisplay = r.PaymentType.ToString(),
-                Amount = r.Amount,
-                PaymentDate = r.PaymentDate,
-                StartDate = r.StartDate,
-                EndDate = r.EndDate,
-                IsPaid = r.IsPaid
-            })
-            .ToListAsync();
-        return Ok(records);
-    }
-
-    #endregion
 }

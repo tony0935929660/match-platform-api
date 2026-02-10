@@ -179,7 +179,8 @@ public class GroupPaymentController : ControllerBase
                 Amount = r.Amount,
                 PaymentDate = r.PaymentDate,
                 StartDate = r.StartDate,
-                EndDate = r.EndDate
+                EndDate = r.EndDate,
+                IsPaid = r.IsPaid
             }).ToList();
 
             return Ok(new
