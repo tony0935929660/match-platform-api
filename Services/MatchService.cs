@@ -20,6 +20,7 @@ public interface IMatchService
     Task<bool> LeaveMatchAsync(int matchId, int userId);
     Task<IEnumerable<ParticipantResponse>> GetMatchParticipantsAsync(int matchId);
     Task<int> CreateUnpaidRecordsAsync(int matchId);
+    Task<bool> IsGroupAdminAsync(int groupId, int userId);
 }
 
 public class MatchService : IMatchService
@@ -726,16 +727,29 @@ public class MatchService : IMatchService
         foreach (var p in participants)
         {
             bool isGuest = !groupMemberUserIds.Contains(p.UserId);
-            bool hasPaid = await _context.GroupPaymentRecords.AnyAsync(r =>
+            bool exists;
+
+            if (isGuest)
+            {
+                // 非 group member，只要沒紀錄就新增
+                exists = await _context.GroupPaymentRecords.AnyAsync(r =>
+                    r.GroupId == groupId.Value && r.UserId == p.UserId && r.MatchId == match.Id);
+            }
+            else
+            {
+                // group member，需判斷是否有重疊紀錄
+                exists = await _context.GroupPaymentRecords.AnyAsync(r =>
                     r.GroupId == groupId.Value &&
                     r.UserId == p.UserId &&
                     r.StartDate <= start && r.EndDate >= end);
+            }
 
-            if (!hasPaid || isGuest)
+            if (!exists)
             {
                 unpaidRecords.Add(new GroupPaymentRecord
                 {
-                    GroupId = match.Id,
+                    MatchId = match.Id,
+                    GroupId = groupId.Value,
                     UserId = p.UserId,
                     PaymentType = PaymentType.Single,
                     Amount = MatchHelper.CalculateMatchFee(match, match.Participants.Count),
@@ -753,5 +767,11 @@ public class MatchService : IMatchService
         }
 
         return unpaidRecords.Count;
+    }
+
+    public async Task<bool> IsGroupAdminAsync(int groupId, int userId)
+    {
+        return await _context.GroupMembers
+            .AnyAsync(gm => gm.GroupId == groupId && gm.UserId == userId && gm.Role == GroupRole.Admin);
     }
 }

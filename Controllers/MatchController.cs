@@ -379,9 +379,31 @@ public class MatchController : ControllerBase
     }
 
     [HttpPost("{id}/unpaid")]
+    [Authorize]
     public async Task<IActionResult> CreateUnpaidRecords(int id)
     {
+        var userId = GetCurrentUserId();
+        // 取得 match
+        var match = await _matchService.GetMatchByIdAsync(id);
+        if (match == null || match.GroupId == null)
+            return NotFound(new { message = "找不到指定賽事或賽事未屬於球團" });
+
+        // 管理員驗證
+        var isAdmin = await _matchService.IsGroupAdminAsync(match.GroupId.Value, userId);
+        if (!isAdmin)
+            return StatusCode(403, new { message = "只有球團管理員可以建立未繳費紀錄" });
+
         var count = await _matchService.CreateUnpaidRecordsAsync(id);
         return Ok(new { success = true, count });
+    }
+
+    private int GetCurrentUserId()
+    {
+        var userIdClaim = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (!int.TryParse(userIdClaim, out var userId))
+        {
+            throw new UnauthorizedAccessException("Invalid token");
+        }
+        return userId;
     }
 }
