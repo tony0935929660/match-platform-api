@@ -730,7 +730,9 @@ public class MatchService : IMatchService
         var end = match.EndDateTime;
         var groupId = match.GroupId;
 
-        var participants = match.Participants.ToList();
+        var participants = match.Participants
+            .Where(p => p.Role == Role.Participant)
+            .ToList();
         var groupMemberUserIds = _context.GroupMembers.Where(gm => gm.GroupId == groupId.Value).Select(gm => gm.UserId).ToHashSet();
         var unpaidRecords = new List<GroupPaymentRecord>();
 
