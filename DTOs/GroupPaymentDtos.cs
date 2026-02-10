@@ -58,7 +58,7 @@ public record GroupPaymentResponse
     public string PaymentTypeDisplay { get; init; } = string.Empty;
     public int Amount { get; init; }
     public string? Remark { get; init; }
-    public DateTime PaymentDate { get; init; }
+    public DateTime? PaymentDate { get; init; }
     public DateTime? StartDate { get; init; }
     public DateTime? EndDate { get; init; }
     public DateTime CreatedAt { get; init; }
@@ -73,7 +73,7 @@ public record GroupPaymentListResponse
     public PaymentType PaymentType { get; init; }
     public string PaymentTypeDisplay { get; init; } = string.Empty;
     public int Amount { get; init; }
-    public DateTime PaymentDate { get; init; }
+    public DateTime? PaymentDate { get; init; }
     public DateTime? StartDate { get; init; }
     public DateTime? EndDate { get; init; }
 }

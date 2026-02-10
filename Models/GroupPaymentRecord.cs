@@ -24,8 +24,7 @@ public class GroupPaymentRecord
 
     [StringLength(500, ErrorMessage = "備註不可超過 500 字元")]
     public string? Remark { get; set; }
-
-    [Required(ErrorMessage = "繳費日期為必填")]
+    
     public DateTime? PaymentDate { get; set; }
 
     public DateTime? StartDate { get; set; }

@@ -161,7 +161,7 @@ public class AppDbContext : DbContext
             entity.Property(e => e.PaymentType).IsRequired().HasConversion<int>();
             entity.Property(e => e.Amount).IsRequired();
             entity.Property(e => e.Remark).HasMaxLength(500);
-            entity.Property(e => e.PaymentDate).IsRequired();
+            entity.Property(e => e.PaymentDate);
             entity.Property(e => e.CreatedAt).IsRequired();
             entity.Property(e => e.UpdatedAt).IsRequired();
 

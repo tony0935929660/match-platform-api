@@ -119,9 +119,9 @@ public class GroupPaymentController : ControllerBase
                 PaymentTypeDisplay = GetEnumDescription(paymentRecord.PaymentType) ?? paymentRecord.PaymentType.ToString(),
                 Amount = paymentRecord.Amount,
                 Remark = paymentRecord.Remark,
-                PaymentDate = paymentRecord.PaymentDate.ToTaipeiTime(),
-                StartDate = paymentRecord.StartDate.ToTaipeiTime(),
-                EndDate = paymentRecord.EndDate.ToTaipeiTime(),
+                PaymentDate = paymentRecord.PaymentDate?.ToTaipeiTime(),
+                StartDate = paymentRecord.StartDate?.ToTaipeiTime(),
+                EndDate = paymentRecord.EndDate?.ToTaipeiTime(),
                 CreatedAt = paymentRecord.CreatedAt.ToTaipeiTime(),
                 UpdatedAt = paymentRecord.UpdatedAt.ToTaipeiTime()
             };
@@ -235,9 +235,9 @@ public class GroupPaymentController : ControllerBase
                 PaymentTypeDisplay = GetEnumDescription(record.PaymentType) ?? record.PaymentType.ToString(),
                 Amount = record.Amount,
                 Remark = record.Remark,
-                PaymentDate = record.PaymentDate.ToTaipeiTime(),
-                StartDate = record.StartDate.ToTaipeiTime(),
-                EndDate = record.EndDate.ToTaipeiTime(),
+                PaymentDate = record.PaymentDate?.ToTaipeiTime(),
+                StartDate = record.StartDate?.ToTaipeiTime(),
+                EndDate = record.EndDate?.ToTaipeiTime(),
                 CreatedAt = record.CreatedAt.ToTaipeiTime(),
                 UpdatedAt = record.UpdatedAt.ToTaipeiTime()
             };
@@ -305,9 +305,9 @@ public class GroupPaymentController : ControllerBase
                 PaymentTypeDisplay = GetEnumDescription(record.PaymentType) ?? record.PaymentType.ToString(),
                 Amount = record.Amount,
                 Remark = record.Remark,
-                PaymentDate = record.PaymentDate.ToTaipeiTime(),
-                StartDate = record.StartDate.ToTaipeiTime(),
-                EndDate = record.EndDate.ToTaipeiTime(),
+                PaymentDate = record.PaymentDate?.ToTaipeiTime(),
+                StartDate = record.StartDate?.ToTaipeiTime(),
+                EndDate = record.EndDate?.ToTaipeiTime(),
                 CreatedAt = record.CreatedAt.ToTaipeiTime(),
                 UpdatedAt = record.UpdatedAt.ToTaipeiTime()
             };
