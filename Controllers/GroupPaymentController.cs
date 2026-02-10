@@ -423,20 +423,20 @@ public class GroupPaymentController : ControllerBase
         }
     }
 
-    [HttpPost("{id}/record/{record_id}/confirm")]
+    [HttpPost("{id}/confirm")]
     [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(object), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(object), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> ConfirmPaymentRecord(int id, int record_id)
+    public async Task<IActionResult> ConfirmPaymentRecord(int groupId, int id)
     {
         var currentUserId = GetCurrentUserId();
         // 僅管理員可操作
-        if (!await IsGroupAdminAsync(id, currentUserId))
+        if (!await IsGroupAdminAsync(groupId, currentUserId))
         {
             return StatusCode(403, new { message = "只有球團管理員可以確認收款紀錄" });
         }
         var record = await _context.GroupPaymentRecords
-            .FirstOrDefaultAsync(r => r.GroupId == id && r.Id == record_id && !r.IsPaid);
+            .FirstOrDefaultAsync(r => r.GroupId == groupId && r.Id == id && !r.IsPaid);
         if (record == null)
         {
             return NotFound(new { message = "找不到未繳費的收款紀錄" });
