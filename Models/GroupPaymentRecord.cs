@@ -40,10 +40,15 @@ public class GroupPaymentRecord
     [Required(ErrorMessage = "是否已繳費為必填")]
     public bool IsPaid { get; set; } = true;
 
+    public int? MatchId { get; set; }
+
     // Navigation properties
     [ForeignKey("GroupId")]
     public Group? Group { get; set; }
 
     [ForeignKey("UserId")]
     public User? User { get; set; }
+
+    [ForeignKey("MatchId")]
+    public Match? Match { get; set; }
 }
