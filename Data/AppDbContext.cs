@@ -18,7 +18,6 @@ public class AppDbContext : DbContext
     public DbSet<GroupPaymentRecord> GroupPaymentRecords { get; set; }
     public DbSet<GroupInviteLink> GroupInviteLinks { get; set; }
     public DbSet<ScoreRecord> ScoreRecords { get; set; }
-    public DbSet<UnpaidRecord> UnpaidRecords { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

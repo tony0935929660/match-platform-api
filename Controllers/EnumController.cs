@@ -209,15 +209,6 @@ public class EnumController : ControllerBase
         }
     }
 
-    [HttpGet("unpaid-status")]
-    public ActionResult<IEnumerable<object>> UnpaidStatusList()
-    {
-        var values = Enum.GetValues(typeof(UnpaidStatus))
-            .Cast<UnpaidStatus>()
-            .Select(e => new { Id = (int)e, Name = e.ToString() });
-        return Ok(values);
-    }
-
     private static string? GetEnumDescription(Enum value)
     {
         var field = value.GetType().GetField(value.ToString());
