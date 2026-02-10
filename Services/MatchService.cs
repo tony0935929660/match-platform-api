@@ -741,13 +741,11 @@ public class MatchService : IMatchService
             bool isGuest = !groupMemberUserIds.Contains(p.UserId);
             bool exists;
 
-            if (isGuest)
-            {
-                // 非 group member，只要沒紀錄就新增
-                exists = await _context.GroupPaymentRecords.AnyAsync(r =>
-                    r.GroupId == groupId.Value && r.UserId == p.UserId && r.MatchId == match.Id);
-            }
-            else
+            // 非 group member，只要沒紀錄就新增
+            exists = await _context.GroupPaymentRecords.AnyAsync(r =>
+                r.GroupId == groupId.Value && r.UserId == p.UserId && r.MatchId == match.Id);
+
+            if (!isGuest && !exists)
             {
                 // group member，需判斷是否有重疊紀錄
                 exists = await _context.GroupPaymentRecords.AnyAsync(r =>
