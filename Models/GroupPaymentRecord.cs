@@ -26,7 +26,7 @@ public class GroupPaymentRecord
     public string? Remark { get; set; }
 
     [Required(ErrorMessage = "繳費日期為必填")]
-    public DateTime PaymentDate { get; set; }
+    public DateTime? PaymentDate { get; set; }
 
     public DateTime? StartDate { get; set; }
 
@@ -37,6 +37,9 @@ public class GroupPaymentRecord
 
     [Required(ErrorMessage = "更新時間為必填")]
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+
+    [Required(ErrorMessage = "是否已繳費為必填")]
+    public bool IsPaid { get; set; } = true;
 
     // Navigation properties
     [ForeignKey("GroupId")]

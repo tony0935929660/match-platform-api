@@ -721,7 +721,7 @@ public class MatchService : IMatchService
 
         var participants = match.Participants.ToList();
         var groupMemberUserIds = _context.GroupMembers.Where(gm => gm.GroupId == groupId.Value).Select(gm => gm.UserId).ToHashSet();
-        var unpaidRecords = new List<UnpaidRecord>();
+        var unpaidRecords = new List<GroupPaymentRecord>();
 
         foreach (var p in participants)
         {
@@ -733,12 +733,13 @@ public class MatchService : IMatchService
 
             if (!hasPaid || isGuest)
             {
-                unpaidRecords.Add(new UnpaidRecord
+                unpaidRecords.Add(new GroupPaymentRecord
                 {
-                    MatchId = match.Id,
+                    GroupId = match.Id,
                     UserId = p.UserId,
-                    Status = UnpaidStatus.Unpaid,
-                    IsGuestPlayer = isGuest,
+                    PaymentType = PaymentType.Single,
+                    Amount = MatchHelper.CalculateMatchFee(match, match.Participants.Count),
+                    IsPaid = false,
                     CreatedAt = DateTime.UtcNow,
                     UpdatedAt = DateTime.UtcNow
                 });
@@ -747,7 +748,7 @@ public class MatchService : IMatchService
 
         if (unpaidRecords.Count > 0)
         {
-            await _context.UnpaidRecords.AddRangeAsync(unpaidRecords);
+            await _context.GroupPaymentRecords.AddRangeAsync(unpaidRecords);
             await _context.SaveChangesAsync();
         }
 
