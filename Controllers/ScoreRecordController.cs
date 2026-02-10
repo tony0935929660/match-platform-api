@@ -2,11 +2,12 @@ using Microsoft.AspNetCore.Mvc;
 using MatchPlatformApi.Models;
 using MatchPlatformApi.Data;
 using Microsoft.EntityFrameworkCore;
+using MatchPlatformApi.DTOs;
 
 namespace MatchPlatformApi.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/score-records")]
 public class ScoreRecordController : ControllerBase
 {
     private readonly AppDbContext _context;
@@ -17,12 +18,32 @@ public class ScoreRecordController : ControllerBase
 
     // 1. Create (POST)
     [HttpPost]
-    public async Task<IActionResult> Create([FromBody] ScoreRecord record)
+    public async Task<IActionResult> Create([FromBody] ScoreRecordCreateRequest request)
     {
-        // GameDate 已移除，不需處理
+        var record = new ScoreRecord
+        {
+            MatchId = request.MatchId,
+            TeamAName = request.TeamAName,
+            TeamBName = request.TeamBName,
+            TeamAScore = request.TeamAScore,
+            TeamBScore = request.TeamBScore,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        };
         _context.ScoreRecords.Add(record);
         await _context.SaveChangesAsync();
-        return CreatedAtAction(nameof(GetById), new { id = record.Id }, record);
+        var response = new ScoreRecordResponse
+        {
+            Id = record.Id,
+            MatchId = record.MatchId,
+            TeamAName = record.TeamAName,
+            TeamBName = record.TeamBName,
+            TeamAScore = record.TeamAScore,
+            TeamBScore = record.TeamBScore,
+            CreatedAt = record.CreatedAt,
+            UpdatedAt = record.UpdatedAt
+        };
+        return CreatedAtAction(nameof(GetById), new { id = record.Id }, response);
     }
 
     // 2. Delete (DELETE)
@@ -37,21 +58,24 @@ public class ScoreRecordController : ControllerBase
         return NoContent();
     }
 
-    // 3. List (GET)
-    [HttpGet]
-    public async Task<ActionResult<IEnumerable<ScoreRecord>>> List()
-    {
-        var records = await _context.ScoreRecords.ToListAsync(); // GameDate 已移除
-        return Ok(records);
-    }
-
-    // (Optional) Get by Id for CreatedAtAction
+    // 3. Get by Id (GET)
     [HttpGet("{id}")]
-    public async Task<ActionResult<ScoreRecord>> GetById(int id)
+    public async Task<ActionResult<ScoreRecordResponse>> GetById(int id)
     {
         var record = await _context.ScoreRecords.FindAsync(id);
         if (record == null)
             return NotFound();
-        return Ok(record);
+        var response = new ScoreRecordResponse
+        {
+            Id = record.Id,
+            MatchId = record.MatchId,
+            TeamAName = record.TeamAName,
+            TeamBName = record.TeamBName,
+            TeamAScore = record.TeamAScore,
+            TeamBScore = record.TeamBScore,
+            CreatedAt = record.CreatedAt,
+            UpdatedAt = record.UpdatedAt
+        };
+        return Ok(response);
     }
 }
