@@ -21,6 +21,7 @@ public interface IMatchService
     Task<IEnumerable<ParticipantResponse>> GetMatchParticipantsAsync(int matchId);
     Task<int> CreateUnpaidRecordsAsync(int matchId);
     Task<bool> IsGroupAdminAsync(int groupId, int userId);
+    Task<List<ScoreRecordResponse>> GetScoreRecordsByMatchIdAsync(int matchId);
 }
 
 public class MatchService : IMatchService
@@ -773,5 +774,24 @@ public class MatchService : IMatchService
     {
         return await _context.GroupMembers
             .AnyAsync(gm => gm.GroupId == groupId && gm.UserId == userId && gm.Role == GroupRole.Admin);
+    }
+
+    public async Task<List<ScoreRecordResponse>> GetScoreRecordsByMatchIdAsync(int matchId)
+    {
+        var records = await _context.ScoreRecords
+            .Where(r => r.MatchId == matchId)
+            .OrderBy(r => r.Id)
+            .ToListAsync();
+        return records.Select(r => new ScoreRecordResponse
+        {
+            Id = r.Id,
+            MatchId = r.MatchId,
+            TeamAName = r.TeamAName,
+            TeamBName = r.TeamBName,
+            TeamAScore = r.TeamAScore,
+            TeamBScore = r.TeamBScore,
+            CreatedAt = r.CreatedAt,
+            UpdatedAt = r.UpdatedAt
+        }).ToList();
     }
 }

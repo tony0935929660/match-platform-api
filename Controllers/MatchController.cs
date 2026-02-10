@@ -397,6 +397,14 @@ public class MatchController : ControllerBase
         return Ok(new { success = true, count });
     }
 
+    [HttpGet("{id}/score-records")]
+    [ProducesResponseType(typeof(List<ScoreRecordResponse>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetScoreRecords(int id)
+    {
+        var records = await _matchService.GetScoreRecordsByMatchIdAsync(id);
+        return Ok(records);
+    }
+
     private int GetCurrentUserId()
     {
         var userIdClaim = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
