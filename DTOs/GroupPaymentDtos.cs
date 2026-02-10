@@ -76,4 +76,5 @@ public record GroupPaymentListResponse
     public DateTime? PaymentDate { get; init; }
     public DateTime? StartDate { get; init; }
     public DateTime? EndDate { get; init; }
+    public bool IsPaid { get; init; }
 }
