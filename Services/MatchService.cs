@@ -151,6 +151,8 @@ public class MatchService : IMatchService
         {
             var match = await _context.Matches
                 .Include(m => m.Group)
+                .Include(m => m.Participants)
+                    .ThenInclude(p => p.User)
                 .FirstOrDefaultAsync(m => m.Id == id);
             
             if (match == null)
@@ -170,14 +172,19 @@ public class MatchService : IMatchService
             // 如果有提供當前用戶ID，查詢該用戶在此牌局的角色
             if (currentUserId.HasValue)
             {
-                var participant = await _context.Participants
-                    .FirstOrDefaultAsync(p => p.MatchId == id && p.UserId == currentUserId.Value);
-                
+                var participant = match.Participants
+                    .FirstOrDefault(p => p.UserId == currentUserId.Value);
                 userRole = participant?.Role;
             }
 
+            // 參加者姓名列表
+            var participantNames = match.Participants
+                .Where(p => p.Role == Role.Participant)
+                .Select(p => p.User?.Name ?? p.User?.LineName ?? "Unknown")
+                .ToList();
+
             // 新增：計算參與者人數（role=Participant）
-            var participantCount = await _context.Participants.CountAsync(p => p.MatchId == id && p.Role == Role.Participant);
+            var participantCount = participantNames.Count;
 
             return new MatchResponse(
                 match.Id,
@@ -202,8 +209,10 @@ public class MatchService : IMatchService
                 match.CreatedAt.ToTaipeiTime(),
                 match.UpdatedAt.ToTaipeiTime(),
                 userRole,
-                participantCount // 新增欄位
-            );
+                participantNames,
+                participantCount
+            )
+            ;
         }
         catch (Exception ex)
         {

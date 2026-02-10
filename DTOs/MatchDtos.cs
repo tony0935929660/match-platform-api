@@ -66,6 +66,7 @@ public record MatchResponse(
     DateTime CreatedAt,
     DateTime UpdatedAt,
     Role? UserRole = null,
+    List<string>? Participants = null, // 新增欄位，預設為null
     int ParticipantCount = 0 // 新增欄位，預設為0
 );
 
