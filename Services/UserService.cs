@@ -194,8 +194,7 @@ public class UserService : IUserService
                 "GetUserMatchesAsync called with: userId={UserId}, area={Area}, date={Date}, keyword={Keyword}, sport={Sport}, page={PageNumber}, pageSize={PageSize}",
                 userId, area, date, keyword, sport, pageNumber, pageSize);
 
-            // 查詢使用者參與的揪團（包含主揪和參與者）
-            var query = _context.Matches
+            var baseQuery = _context.Matches
                 .Include(m => m.Participants)
                     .ThenInclude(p => p.User)
                 .Include(m => m.Group)
@@ -205,38 +204,50 @@ public class UserService : IUserService
             // 地區篩選
             if (area.HasValue)
             {
-                query = query.Where(m => m.Area == area.Value);
+                baseQuery = baseQuery.Where(m => m.Area == area.Value);
             }
 
             // 日期篩選
             if (date.HasValue)
             {
                 var targetDate = date.Value.Date;
-                query = query.Where(m => m.DateTime.Date == targetDate);
+                baseQuery = baseQuery.Where(m => m.DateTime.Date == targetDate);
             }
 
             // 關鍵字篩選（搜尋 Name 欄位）
             if (!string.IsNullOrWhiteSpace(keyword))
             {
-                query = query.Where(m => m.Name.Contains(keyword));
+                baseQuery = baseQuery.Where(m => m.Name.Contains(keyword));
             }
 
             // 運動類型篩選
             if (sport.HasValue)
             {
-                query = query.Where(m => m.Sport == sport.Value);
+                baseQuery = baseQuery.Where(m => m.Sport == sport.Value);
             }
 
-            // 顯示未來的揪團 + 正在執行中的揪團（尚未結束的）
             var now = DateTime.UtcNow;
-            query = query.Where(m => m.EndDateTime > now);
 
-            // 排序、分頁並執行查詢
-            var matches = await query
-                .OrderBy(m => m.DateTime)
+            // 尚未結束的比賽
+            var notEndedQuery = baseQuery.Where(m => m.EndDateTime > now);
+            // 已結束的比賽
+            var endedQuery = baseQuery.Where(m => m.EndDateTime <= now);
+
+            // 先查詢未結束的比賽，依照結束時間由近到遠排序
+            var notEndedMatches = await notEndedQuery
+                .OrderBy(m => m.EndDateTime)
+                .ToListAsync();
+
+            // 再查詢已結束的比賽，依照結束時間由近到遠排序
+            var endedMatches = await endedQuery
+                .OrderByDescending(m => m.EndDateTime)
+                .ToListAsync();
+
+            // 合併，未結束的在前面，已結束的在後面
+            var matches = notEndedMatches.Concat(endedMatches)
                 .Skip((pageNumber - 1) * pageSize)
                 .Take(pageSize)
-                .ToListAsync();
+                .ToList();
 
             _logger.LogInformation("Found {Count} matches for user {UserId}", matches.Count, userId);
 
@@ -245,12 +256,7 @@ public class UserService : IUserService
             {
                 var host = m.Participants.FirstOrDefault(p => p.Role == Enums.Role.Host);
                 var participants = m.Participants.Where(p => p.Role == Enums.Role.Participant).ToList();
-                
-                // 查詢當前用戶角色
-                Enums.Role? userRole = m.Participants
-                    .FirstOrDefault(p => p.UserId == userId)
-                    ?.Role;
-
+                Enums.Role? userRole = m.Participants.FirstOrDefault(p => p.UserId == userId)?.Role;
                 return new MatchListResponse(
                     m.Id,
                     m.Name,
