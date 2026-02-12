@@ -107,14 +107,25 @@ public class AppDbContext : DbContext
             entity.Property(e => e.MatchId).IsRequired();
 
             // List<int> 欄位需用 ValueConverter 儲存為字串
-            var intListConverter = new Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<List<int>, string>(
-                v => v == null ? "" : string.Join(",", v),
-                v => string.IsNullOrEmpty(v) ? new List<int>() : v.Split(',').Select(x => int.Parse(x)).ToList()
-            );
+            var intListConverter =
+                new Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<List<int>, string>(
+                    v => v == null ? "" : string.Join(",", v),
+                    v => string.IsNullOrEmpty(v)
+                        ? new List<int>()
+                        : v.Split(new[] { ',' }).Select(x => int.Parse(x)).ToList()
+                );
+            var intListComparer =
+                new Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<List<int>>(
+                    (c1, c2) => c1 != null && c2 != null && c1.SequenceEqual(c2),
+                    c => c != null ? c.Aggregate(0, (a, v) => HashCode.Combine(a, v.GetHashCode())) : 0,
+                    c => c != null ? c.ToList() : new List<int>()
+                );
             entity.Property(e => e.TeamHomePlayers)
-                .HasConversion(intListConverter);
+                .HasConversion(intListConverter)
+                .Metadata.SetValueComparer(intListComparer);
             entity.Property(e => e.TeamGuestPlayers)
-                .HasConversion(intListConverter);
+                .HasConversion(intListConverter)
+                .Metadata.SetValueComparer(intListComparer);
 
             entity.HasOne(e => e.Match)
                 .WithMany(m => m.ScoreRecords)

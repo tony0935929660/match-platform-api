@@ -795,10 +795,10 @@ public class MatchService : IMatchService
         {
             Id = r.Id,
             MatchId = r.MatchId,
-            TeamAName = r.TeamAName,
-            TeamBName = r.TeamBName,
-            TeamAScore = r.TeamAScore,
-            TeamBScore = r.TeamBScore,
+            TeamHomeScore = r.TeamHomeScore,
+            TeamHomePlayers = r.TeamHomePlayers,
+            TeamGuestScore = r.TeamGuestScore,
+            TeamGuestPlayers = r.TeamGuestPlayers,
             CreatedAt = r.CreatedAt,
             UpdatedAt = r.UpdatedAt
         }).ToList();

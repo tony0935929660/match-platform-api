@@ -407,20 +407,18 @@ namespace MatchPlatformApi.Migrations
                     b.Property<int>("MatchId")
                         .HasColumnType("int");
 
-                    b.Property<string>("TeamAName")
+                    b.Property<string>("TeamGuestPlayers")
                         .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasColumnType("nvarchar(max)");
 
-                    b.Property<int>("TeamAScore")
+                    b.Property<int>("TeamGuestScore")
                         .HasColumnType("int");
 
-                    b.Property<string>("TeamBName")
+                    b.Property<string>("TeamHomePlayers")
                         .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasColumnType("nvarchar(max)");
 
-                    b.Property<int>("TeamBScore")
+                    b.Property<int>("TeamHomeScore")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("UpdatedAt")
