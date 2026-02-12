@@ -23,10 +23,10 @@ public class ScoreRecordController : ControllerBase
         var record = new ScoreRecord
         {
             MatchId = request.MatchId,
-            TeamAName = request.TeamAName,
-            TeamBName = request.TeamBName,
-            TeamAScore = request.TeamAScore,
-            TeamBScore = request.TeamBScore,
+            TeamHomeScore = request.TeamHomeScore,
+            TeamHomePlayers = request.TeamHomePlayers,
+            TeamGuestScore = request.TeamGuestScore,
+            TeamGuestPlayers = request.TeamGuestPlayers,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
@@ -36,10 +36,10 @@ public class ScoreRecordController : ControllerBase
         {
             Id = record.Id,
             MatchId = record.MatchId,
-            TeamAName = record.TeamAName,
-            TeamBName = record.TeamBName,
-            TeamAScore = record.TeamAScore,
-            TeamBScore = record.TeamBScore,
+            TeamHomeScore = record.TeamHomeScore,
+            TeamHomePlayers = record.TeamHomePlayers,
+            TeamGuestScore = record.TeamGuestScore,
+            TeamGuestPlayers = record.TeamGuestPlayers,
             CreatedAt = record.CreatedAt,
             UpdatedAt = record.UpdatedAt
         };
@@ -69,10 +69,10 @@ public class ScoreRecordController : ControllerBase
         {
             Id = record.Id,
             MatchId = record.MatchId,
-            TeamAName = record.TeamAName,
-            TeamBName = record.TeamBName,
-            TeamAScore = record.TeamAScore,
-            TeamBScore = record.TeamBScore,
+            TeamHomeScore = record.TeamHomeScore,
+            TeamHomePlayers = record.TeamHomePlayers,
+            TeamGuestScore = record.TeamGuestScore,
+            TeamGuestPlayers = record.TeamGuestPlayers,
             CreatedAt = record.CreatedAt,
             UpdatedAt = record.UpdatedAt
         };

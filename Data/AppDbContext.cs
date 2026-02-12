@@ -105,10 +105,16 @@ public class AppDbContext : DbContext
         {
             entity.HasKey(e => e.Id);
             entity.Property(e => e.MatchId).IsRequired();
-            entity.Property(e => e.TeamAName).IsRequired().HasMaxLength(100);
-            entity.Property(e => e.TeamBName).IsRequired().HasMaxLength(100);
-            entity.Property(e => e.TeamAScore).IsRequired();
-            entity.Property(e => e.TeamBScore).IsRequired();
+
+            // List<int> 欄位需用 ValueConverter 儲存為字串
+            var intListConverter = new Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<List<int>, string>(
+                v => v == null ? "" : string.Join(",", v),
+                v => string.IsNullOrEmpty(v) ? new List<int>() : v.Split(',').Select(x => int.Parse(x)).ToList()
+            );
+            entity.Property(e => e.TeamHomePlayers)
+                .HasConversion(intListConverter);
+            entity.Property(e => e.TeamGuestPlayers)
+                .HasConversion(intListConverter);
 
             entity.HasOne(e => e.Match)
                 .WithMany(m => m.ScoreRecords)
