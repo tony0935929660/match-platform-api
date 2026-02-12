@@ -65,6 +65,15 @@ public class ScoreRecordController : ControllerBase
         var record = await _context.ScoreRecords.FindAsync(id);
         if (record == null)
             return NotFound();
+        // 取得球員名稱
+        var homePlayers = await _context.Users
+            .Where(u => record.TeamHomePlayers.Contains(u.Id))
+            .Select(u => u.Name ?? u.LineName ?? u.LineId)
+            .ToListAsync();
+        var guestPlayers = await _context.Users
+            .Where(u => record.TeamGuestPlayers.Contains(u.Id))
+            .Select(u => u.Name ?? u.LineName ?? u.LineId)
+            .ToListAsync();
         var response = new ScoreRecordResponse
         {
             Id = record.Id,
@@ -74,7 +83,9 @@ public class ScoreRecordController : ControllerBase
             TeamGuestScore = record.TeamGuestScore,
             TeamGuestPlayers = record.TeamGuestPlayers,
             CreatedAt = record.CreatedAt,
-            UpdatedAt = record.UpdatedAt
+            UpdatedAt = record.UpdatedAt,
+            TeamHomePlayerNames = homePlayers,
+            TeamGuestPlayerNames = guestPlayers
         };
         return Ok(response);
     }

@@ -19,4 +19,6 @@ public class ScoreRecordResponse
     public List<int> TeamGuestPlayers { get; set; } = new List<int>();
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
+    public List<string> TeamHomePlayerNames { get; set; } = new List<string>();
+    public List<string> TeamGuestPlayerNames { get; set; } = new List<string>();
 }

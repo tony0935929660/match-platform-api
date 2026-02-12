@@ -791,6 +791,13 @@ public class MatchService : IMatchService
             .Where(r => r.MatchId == matchId)
             .OrderBy(r => r.Id)
             .ToListAsync();
+
+        // 取得所有相關球員ID
+        var allPlayerIds = records.SelectMany(r => r.TeamHomePlayers.Concat(r.TeamGuestPlayers)).Distinct().ToList();
+        var userDict = await _context.Users
+            .Where(u => allPlayerIds.Contains(u.Id))
+            .ToDictionaryAsync(u => u.Id, u => u.Name ?? u.LineName ?? u.LineId);
+
         return records.Select(r => new ScoreRecordResponse
         {
             Id = r.Id,
@@ -800,7 +807,9 @@ public class MatchService : IMatchService
             TeamGuestScore = r.TeamGuestScore,
             TeamGuestPlayers = r.TeamGuestPlayers,
             CreatedAt = r.CreatedAt,
-            UpdatedAt = r.UpdatedAt
+            UpdatedAt = r.UpdatedAt,
+            TeamHomePlayerNames = r.TeamHomePlayers.Select(pid => userDict.ContainsKey(pid) ? userDict[pid] : "").ToList(),
+            TeamGuestPlayerNames = r.TeamGuestPlayers.Select(pid => userDict.ContainsKey(pid) ? userDict[pid] : "").ToList()
         }).ToList();
     }
 }
