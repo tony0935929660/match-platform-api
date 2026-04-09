@@ -244,6 +244,162 @@ public class GroupController : ControllerBase
         }
     }
 
+    [HttpGet("{groupId}/rank")]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetGroupRank(int groupId)
+    {
+        try
+        {
+            _ = GetCurrentUserId();
+
+            var group = await _context.Groups
+                .AsNoTracking()
+                .FirstOrDefaultAsync(g => g.Id == groupId);
+
+            if (group == null)
+            {
+                return NotFound(new { message = "找不到該球團" });
+            }
+
+            var nowTaipei = TimeZoneHelper.Now;
+            var monthStartTaipei = new DateTime(nowTaipei.Year, nowTaipei.Month, 1, 0, 0, 0, DateTimeKind.Unspecified);
+            var nextMonthStartTaipei = monthStartTaipei.AddMonths(1);
+            var monthStartUtc = TimeZoneHelper.ConvertToUtc(monthStartTaipei);
+            var nextMonthStartUtc = TimeZoneHelper.ConvertToUtc(nextMonthStartTaipei);
+
+            var scoreRecords = await _context.ScoreRecords
+                .AsNoTracking()
+                .Where(sr => sr.CreatedAt >= monthStartUtc
+                    && sr.CreatedAt < nextMonthStartUtc
+                    && sr.Match.GroupId == groupId)
+                .Select(sr => new
+                {
+                    sr.TeamHomeScore,
+                    sr.TeamHomePlayers,
+                    sr.TeamGuestScore,
+                    sr.TeamGuestPlayers
+                })
+                .ToListAsync();
+
+            var playerStats = new Dictionary<int, (int Wins, int Losses)>();
+
+            foreach (var record in scoreRecords)
+            {
+                var homePlayers = record.TeamHomePlayers
+                    .Distinct()
+                    .ToHashSet();
+                var guestPlayers = record.TeamGuestPlayers
+                    .Distinct()
+                    .ToHashSet();
+
+                var overlappingPlayers = homePlayers.Intersect(guestPlayers).ToList();
+                foreach (var playerId in overlappingPlayers)
+                {
+                    homePlayers.Remove(playerId);
+                    guestPlayers.Remove(playerId);
+                }
+
+                foreach (var playerId in homePlayers.Concat(guestPlayers))
+                {
+                    if (!playerStats.ContainsKey(playerId))
+                    {
+                        playerStats[playerId] = (0, 0);
+                    }
+                }
+
+                if (record.TeamHomeScore == record.TeamGuestScore)
+                {
+                    continue;
+                }
+
+                var winners = record.TeamHomeScore > record.TeamGuestScore ? homePlayers : guestPlayers;
+                var losers = record.TeamHomeScore > record.TeamGuestScore ? guestPlayers : homePlayers;
+
+                foreach (var playerId in winners)
+                {
+                    var stats = playerStats[playerId];
+                    playerStats[playerId] = (stats.Wins + 1, stats.Losses);
+                }
+
+                foreach (var playerId in losers)
+                {
+                    var stats = playerStats[playerId];
+                    playerStats[playerId] = (stats.Wins, stats.Losses + 1);
+                }
+            }
+
+            var playerIds = playerStats.Keys.ToList();
+
+            var users = await _context.Users
+                .AsNoTracking()
+                .Where(u => playerIds.Contains(u.Id))
+                .Select(u => new
+                {
+                    u.Id,
+                    DisplayName = u.Name ?? u.LineName ?? u.LineId,
+                    u.PublicId
+                })
+                .ToDictionaryAsync(u => u.Id);
+
+            var rankings = playerStats
+                .Where(entry => users.ContainsKey(entry.Key))
+                .Select(entry => new
+                {
+                    UserId = entry.Key,
+                    UserName = users[entry.Key].DisplayName,
+                    users[entry.Key].PublicId,
+                    entry.Value.Wins,
+                    entry.Value.Losses,
+                    WinRate = entry.Value.Wins + entry.Value.Losses == 0
+                        ? 0d
+                        : Math.Round((double)entry.Value.Wins / (entry.Value.Wins + entry.Value.Losses) * 100, 2)
+                })
+                .OrderByDescending(entry => entry.WinRate)
+                .ThenByDescending(entry => entry.Wins)
+                .ThenBy(entry => entry.Losses)
+                .ThenBy(entry => entry.UserId)
+                .Take(10)
+                .Select((entry, index) => new GroupRankItemResponse
+                {
+                    Rank = index + 1,
+                    UserId = entry.UserId,
+                    UserName = entry.UserName,
+                    PublicId = entry.PublicId,
+                    Wins = entry.Wins,
+                    Losses = entry.Losses,
+                    WinRate = entry.WinRate
+                })
+                .ToList();
+
+            var response = new GroupRankResponse
+            {
+                GroupId = groupId,
+                Year = nowTaipei.Year,
+                Month = nowTaipei.Month,
+                ScoreRecordCount = scoreRecords.Count,
+                Rankings = rankings
+            };
+
+            return Ok(new
+            {
+                success = true,
+                data = response
+            });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Unauthorized(new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error getting rank for group {GroupId}", groupId);
+            return StatusCode(500, new { message = "取得球團排行榜時發生錯誤" });
+        }
+    }
+
     [HttpPut("{id}")]
     [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(object), StatusCodes.Status400BadRequest)]

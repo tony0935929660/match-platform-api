@@ -96,6 +96,26 @@ public record GroupListItemResponse
     public DateTime CreatedAt { get; init; }
 }
 
+public record GroupRankItemResponse
+{
+    public int Rank { get; init; }
+    public int UserId { get; init; }
+    public string UserName { get; init; } = string.Empty;
+    public string PublicId { get; init; } = string.Empty;
+    public int Wins { get; init; }
+    public int Losses { get; init; }
+    public double WinRate { get; init; }
+}
+
+public record GroupRankResponse
+{
+    public int GroupId { get; init; }
+    public int Year { get; init; }
+    public int Month { get; init; }
+    public int ScoreRecordCount { get; init; }
+    public List<GroupRankItemResponse> Rankings { get; init; } = new();
+}
+
 #endregion
 
 #region Member Management DTOs
