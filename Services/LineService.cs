@@ -8,6 +8,7 @@ namespace MatchPlatformApi.Services;
 public interface ILineService
 {
     Task<LineUserProfile?> GetUserProfileAsync(string accessToken);
+    Task<LineIdentityProfile?> VerifyIdTokenAsync(string idToken);
     Task<bool> ValidateAccessTokenAsync(string accessToken);
     Task<LineAccessTokenResponse?> ExchangeCodeForAccessTokenAsync(string code, string redirectUri);
 }
@@ -19,6 +20,7 @@ public class LineService : ILineService
     private readonly IConfiguration _configuration;
     private const string LINE_API_BASE_URL = "https://api.line.me/v2";
     private const string LINE_OAUTH_TOKEN_URL = "https://api.line.me/oauth2/v2.1/token";
+    private const string LINE_OAUTH_VERIFY_URL = "https://api.line.me/oauth2/v2.1/verify";
 
     public LineService(HttpClient httpClient, ILogger<LineService> logger, IConfiguration configuration)
     {
@@ -66,6 +68,68 @@ public class LineService : ILineService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error occurred while getting LINE user profile");
+            return null;
+        }
+    }
+
+    public async Task<LineIdentityProfile?> VerifyIdTokenAsync(string idToken)
+    {
+        try
+        {
+            var clientId = Environment.GetEnvironmentVariable("LINE_CLIENT_ID")
+                ?? _configuration["LineLogin:ChannelId"]
+                ?? string.Empty;
+
+            if (string.IsNullOrWhiteSpace(clientId))
+            {
+                _logger.LogError("LINE client id not configured in environment variables or appsettings");
+                return null;
+            }
+
+            var form = new Dictionary<string, string>
+            {
+                { "id_token", idToken },
+                { "client_id", clientId }
+            };
+
+            using var content = new FormUrlEncodedContent(form);
+            var response = await _httpClient.PostAsync(LINE_OAUTH_VERIFY_URL, content);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var errorContent = await response.Content.ReadAsStringAsync();
+                _logger.LogWarning("Failed to verify LINE id token. Status: {StatusCode}, Error: {Error}",
+                    response.StatusCode, errorContent);
+                return null;
+            }
+
+            var json = await response.Content.ReadAsStringAsync();
+            var options = new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true
+            };
+
+            var verifyResponse = JsonSerializer.Deserialize<LineIdTokenVerifyResponse>(json, options);
+            if (verifyResponse == null || string.IsNullOrWhiteSpace(verifyResponse.Subject))
+            {
+                _logger.LogWarning("Failed to deserialize LINE id token verification response");
+                return null;
+            }
+
+            var displayName = string.IsNullOrWhiteSpace(verifyResponse.Name)
+                ? verifyResponse.Subject
+                : verifyResponse.Name;
+
+            return new LineIdentityProfile(
+                verifyResponse.Subject,
+                displayName,
+                verifyResponse.Picture,
+                verifyResponse.Email
+            );
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error occurred while verifying LINE id token");
             return null;
         }
     }

@@ -72,6 +72,49 @@ public class AuthController : ControllerBase
         }
     }
 
+    [HttpPost("liff-login")]
+    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> LiffLogin([FromBody] LiffLoginRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.IdToken))
+        {
+            return BadRequest(new { message = "idToken is required" });
+        }
+
+        try
+        {
+            var lineIdentity = await _lineService.VerifyIdTokenAsync(request.IdToken);
+            if (lineIdentity == null)
+            {
+                _logger.LogWarning("Failed to verify LINE id token during LIFF login");
+                return Unauthorized(new { message = "Invalid LINE id token" });
+            }
+
+            var result = await _authService.LoginWithLineIdentityAsync(lineIdentity);
+            if (result == null)
+            {
+                return Unauthorized(new { message = "Unable to login with LINE identity" });
+            }
+
+            _logger.LogInformation("User logged in successfully with LIFF: {Name}", result.User.Name ?? result.User.LineName);
+
+            return Ok(new
+            {
+                success = true,
+                message = "Login successful",
+                data = result
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error during LIFF login");
+            return StatusCode(500, new { message = "Internal server error occurred during login" });
+        }
+    }
+
     /// <summary>
     /// 測試登入端點 - 僅在開發環境使用
     /// </summary>

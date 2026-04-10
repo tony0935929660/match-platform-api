@@ -191,6 +191,21 @@ public class Merchant
 5. 返回JWT Token給前端
 6. 前端使用JWT Token進行後續API調用
 
+### LIFF登入流程
+
+1. 前端透過 LIFF SDK 取得 `idToken`
+2. 調用 `/api/auth/liff-login` 端點，請求內容為 `{ "idToken": "<LINE ID Token>" }`
+3. 後端呼叫 LINE Verify API 驗證 `idToken`
+4. 驗證通過後，以 LINE `sub` 作為用戶識別建立或登入帳號
+5. 回傳與 `/api/auth/line-login` 相同格式的 JWT 與使用者資料
+
+### LINE Login 設定
+
+LIFF `idToken` 驗證需要提供 LINE Login Channel ID，可透過以下任一方式設定：
+
+- 環境變數 `LINE_CLIENT_ID`
+- 設定檔 `LineLogin:ChannelId`
+
 ## 開發工具
 
 - **Entity Framework Core Tools**: 用於數據庫遷移

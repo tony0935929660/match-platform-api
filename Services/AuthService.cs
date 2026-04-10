@@ -9,6 +9,7 @@ namespace MatchPlatformApi.Services;
 public interface IAuthService
 {
     Task<AuthResponse?> LoginWithLineAsync(string accessToken);
+    Task<AuthResponse?> LoginWithLineIdentityAsync(LineIdentityProfile identityProfile);
     Task<AuthResponse?> TestLoginAsync(int? userId, string? lineId);
 }
 
@@ -42,8 +43,28 @@ public class AuthService : IAuthService
                 return null;
             }
 
+            var identityProfile = new LineIdentityProfile(
+                lineProfile.UserId,
+                lineProfile.DisplayName,
+                lineProfile.PictureUrl,
+                null
+            );
+
+            return await LoginWithLineIdentityAsync(identityProfile);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error occurred during LINE login process");
+            return null;
+        }
+    }
+
+    public async Task<AuthResponse?> LoginWithLineIdentityAsync(LineIdentityProfile identityProfile)
+    {
+        try
+        {
             var existingUser = await _context.Users
-                .FirstOrDefaultAsync(u => u.LineId == lineProfile.UserId);
+                .FirstOrDefaultAsync(u => u.LineId == identityProfile.UserId);
 
             User user;
 
@@ -57,9 +78,10 @@ public class AuthService : IAuthService
 
                 user = new User
                 {
-                    LineId = lineProfile.UserId,
-                    LineName = lineProfile.DisplayName,  // LINE 顯示名稱
-                    Name = lineProfile.DisplayName,      // 初始設定為 LINE 顯示名稱，用戶可後續修改
+                    LineId = identityProfile.UserId,
+                    LineName = identityProfile.DisplayName,
+                    Name = identityProfile.DisplayName,
+                    Email = identityProfile.Email,
                     PublicId = publicId,
                     CreatedAt = DateTime.UtcNow,
                     UpdatedAt = DateTime.UtcNow
@@ -68,17 +90,31 @@ public class AuthService : IAuthService
                 _context.Users.Add(user);
                 await _context.SaveChangesAsync();
 
-                _logger.LogInformation("Auto-registered new user with LINE ID: {LineId}, PublicId: {PublicId}", 
-                    lineProfile.UserId, publicId);
+                _logger.LogInformation("Auto-registered new user with LINE ID: {LineId}, PublicId: {PublicId}",
+                    identityProfile.UserId, publicId);
             }
             else
             {
+                if (!string.IsNullOrWhiteSpace(identityProfile.DisplayName))
+                {
+                    existingUser.LineName = identityProfile.DisplayName;
+                    if (string.IsNullOrWhiteSpace(existingUser.Name))
+                    {
+                        existingUser.Name = identityProfile.DisplayName;
+                    }
+                }
+
+                if (!string.IsNullOrWhiteSpace(identityProfile.Email) && string.IsNullOrWhiteSpace(existingUser.Email))
+                {
+                    existingUser.Email = identityProfile.Email;
+                }
+
                 existingUser.UpdatedAt = DateTime.UtcNow;
                 
                 await _context.SaveChangesAsync();
                 user = existingUser;
 
-                _logger.LogInformation("User logged in with LINE ID: {LineId}", lineProfile.UserId);
+                _logger.LogInformation("User logged in with LINE ID: {LineId}", identityProfile.UserId);
             }
 
             // 查詢關聯的merchant資料
@@ -109,7 +145,7 @@ public class AuthService : IAuthService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error occurred during LINE login process");
+            _logger.LogError(ex, "Error occurred during LINE identity login process");
             return null;
         }
     }
